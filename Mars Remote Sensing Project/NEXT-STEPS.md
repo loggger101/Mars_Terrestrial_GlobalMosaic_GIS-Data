@@ -21,7 +21,8 @@ checklist, is `HANDOFF-DESKTOP.md`.
 Only the state and what is left; the history of every line is the KB section it cites and git (the 11-11 version
 of this section, with each run's dated account, is in the history; condensed 2026-11-17).
 
-**Where it stands: the work is finished; the freeze (22 Nov) and the final (8 Dec) remain.**
+**Where it stands: the work is finished and the data froze on 22 Nov; the final (8 Dec) and the closing remain**
+(brought current 2026-11-29, §69.176).
 - **The maps that lead the final** (D36, §69.82): the seven-class U-Net and SVM on the third label set, U-Net
   87.6 %, κ 0.844 and SVM 39.1 %, κ 0.288 on the 237 v2 held-out polygons; the rule recommends the U-Net, not the
   SVM, and the paper and deck say both. Every extra run, the edifice retrainings edf and edf2 included, is scored
@@ -34,14 +35,15 @@ of this section, with each run's dated account, is in the history; condensed 202
   checked by `verify_interim.py` (§69.145–§69.151); the release `data-2026-11-12` (§69.130) with
   `derivatives-2026-11-11` and `derivatives-2026-10-06`; the README written as finished work (D43, §69.130); the Pro
   project holds 63 maps and 32 layouts (§69.150). The interim went in on 5 Nov and was presented on 10 Nov.
-- **The machines:** the drive and the clone agree, `github_sync.py` refuses if they do not (§69.20); nothing is
-  running on the desktop.
+- **The machines:** the clone is ahead of the drive. The corrections after the freeze (§69.160–§69.176, commits
+  after `adad8fd`) were made on the laptop with the drive not mounted, so they are in the clone only; `github_sync.py`
+  refuses a drive-to-clone sync until the drive takes them (§69.20, row 1 below). Nothing is running on the desktop.
 
 **Left, in order:**
 
 | # | what | who | when |
 |---|---|---|---|
-| 1 | The data freeze: no new runs; any change after it is a correction, recorded in the KB with its reason | agent | **22 Nov** |
+| 1 | The drive takes the clone's corrections (the freeze of 22 Nov holds: no new runs; any change is a correction, recorded in the KB with its reason). On the desktop: `python "<clone>\Mars Remote Sensing Project\build\github_sync.py" --drive F:\ --to-drive adad8fd --dry-run`, read it, then without `--dry-run` | agent | next desktop session, before 8 Dec |
 | 2 | The final: the paper's PDF and the deck as committed (the deck finalised 11-29 with a PDF copy and speaker notes, KB §69.175); a last read of both against the KB if anything changed | author presents | **8 Dec** |
 | 3 | Closing the project (§13.1 P12, D27): tag `final-2026-12-08` and a final release, `CITATION.cff` completed (no ORCID), this plan closed with a header saying so, the memory and this section retired | agent | 9–12 Dec |
 

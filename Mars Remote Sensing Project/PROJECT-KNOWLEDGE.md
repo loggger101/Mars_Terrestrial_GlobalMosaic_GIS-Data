@@ -2,7 +2,7 @@
 
 **Owner:** Logan M Edwards · OCN 4704 Remote Sensing · Fall 2026 · Florida Tech
 **File:** `<drive>\Mars Remote Sensing Project\PROJECT-KNOWLEDGE.md` (`Z:` on the laptop, `F:` on the desktop)
-**Started:** 2026-09-18 · **Last updated:** 2026-11-11 (§69.106).
+**Started:** 2026-09-18 · **Last updated:** 2026-11-29 (§69.176).
 
 The record of what is true about this project, and the authority for every number in the plans, the
 layouts and the deliverables. How to work is `HANDOFF-DESKTOP.md`; what to do next is `NEXT-STEPS.md`.
@@ -8760,3 +8760,16 @@ At the author's "finalize the presentation" (11-29), closing the corrections §6
 - **A PDF copy**, `Deliverables\Final\Mars Global Mosaic - Final Presentation.pdf` (69 pages, 12 MB), exported through PowerPoint (`render_pdf.ps1`): a fallback for presenting on a machine without PowerPoint or the deck's fonts.
 - **README:** the status line gave the deck as of 16 November and said it lacked the 17 November layouts; it now gives the deck as of 29 November, with the thermal-change map in it, and the "Where to start" row names the PDF and the speaker notes. `Deliverables\README.md` lists the PDF. NEXT-STEPS "Resume here" row 2 says the deck was finalised on 11-29.
 - **Committed** in the clone with every file of §69.161–§69.175 (not pushed). **Clone only**: the drive has not taken them; copy with `github_sync.py --to-drive adad8fd` before the next drive-to-clone sync. `final_img\dark\` is not tracked: on the desktop run `make_final_dark.py` before rebuilding the deck.
+
+### 69.176 The repository audited as finished work: every check passes; the plan's status and this header brought current — 2026-11-29, laptop **[V]**
+
+At the author's "ensure the repo itself has been properly finalized and is in a presentable state" (11-29), after 9ada96e was pushed.
+
+- **Checks, all clean:** `tools/check_repo.py` (726 links, 270 Python files, 3,427 files sized, 9 counts, 419 figures, 69 previews, 37 layers: ALL CHECKS PASS); `verify_interim.py` on `interim.py` (539 numbers), `final.py` (728) and the paper's `.tex` (2,513), each all in this record; CI `check` and `paper` green on 9ada96e; the clone even with `origin/main`, nothing untracked but the two ignored `dark/` folders.
+- **Deliverables consistent:** the deck's PDF has 69 pages for the `.pptx`'s 69 slides; the paper's PDF (51 pages) was rebuilt in the commit that last changed its `.tex` (db88118).
+- **No conflict copies:** the 55 tracked `*_DESKTOP-PJS73RO*` files are the project's own per-machine logs (underscore, `HANDOFF-DESKTOP.md`); no `*-DESKTOP-PJS73RO.*` copy is in the tree.
+- **Corrected:** NEXT-STEPS "Resume here" still gave the freeze as ahead and said the drive and the clone agree; §69.160–§69.175 are clone only (§69.175), so it now says the clone is ahead, and row 1 (the freeze, passed) is replaced by the step that is left, the drive taking the clone's corrections with `github_sync.py --to-drive adad8fd`. This file's header gave its last update as 11-11 (§69.106); now 11-29.
+- **Second pass, the same day** ("continue to analyze and finalize it"): `tools/check_remote.py`, all 146 release assets against their checksums and the 4 source mosaics at their addresses, ALL CHECKS PASS; the three sub-READMEs (`Mars Project/`, `Mars Remote Sensing Project/`, `Deliverables/`) current; `ruff` on all tracked Python for undefined names, syntax errors and bad defaults finds none, only 57 doubled `import os, sys` lines left by the `paths.py` header (harmless, left in the frozen scripts); no doubled words, TODO markers or common misspellings in the pages, the paper's `.tex` or `final.py`.
+- **README readability:** the T1 and Deep learning sections were each one paragraph (about 1,100 and 700 words). Both are now split at sentence boundaries, and T1's account past the first paragraph (T1b, T9–T17, block size, the third label set) is folded in a `<details>` block; no word changed, checked by stripping the inserted breaks and tags and comparing with the old text byte for byte.
+- **Release notes found stale:** `data-2026-11-12`, `data-2026-10-29`, `-10-21`, `-10-19` and `derivatives-2026-10-06` say "See the README section 'Restoring'", a section that moved to `docs/backup.md` (63b7819 fixed the scripts for later releases, not the notes already published). Edited only at the author's word, since the notes are public.
+- **Left as planned, not done ahead of the final:** NEXT-STEPS row 3, the tag `final-2026-12-08`, its release and `CITATION.cff`'s final version, 9–12 Dec. The drive copy needs the desktop (no project drive is mounted on the laptop).
