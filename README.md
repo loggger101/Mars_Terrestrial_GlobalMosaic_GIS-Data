@@ -25,7 +25,7 @@ The final paper and the final presentation are the deliverables; the rest of the
 | The results in brief, with their charts | [Results](#results), below |
 | The maps and layers themselves | [Using the data](#using-the-data); ArcGIS Pro is not needed |
 | How any number was reached | the [knowledge base](Mars%20Remote%20Sensing%20Project/PROJECT-KNOWLEDGE.md), by section number (the paper's source cites one beside every number) |
-| The earlier deliverables | the interim report and presentation in [`Deliverables/`](Mars%20Remote%20Sensing%20Project/Deliverables); the prospectus and Presentation 1 in [`Earlier deliverables/`](Mars%20Remote%20Sensing%20Project/Earlier%20deliverables) |
+| The earlier deliverables, as PDFs | the [interim report](Mars%20Remote%20Sensing%20Project/Deliverables/Mars%20Mosaic%20-%20Interim%20Report.pdf) and [interim presentation](Mars%20Remote%20Sensing%20Project/Deliverables/Mars%20Global%20Mosaic%20-%20Interim%20Presentation.pdf) in [`Deliverables/`](Mars%20Remote%20Sensing%20Project/Deliverables); the [prospectus](Mars%20Remote%20Sensing%20Project/Earlier%20deliverables/Mars%20Mosaic%20-%20Project%20Prospectus.pdf) and [Presentation 1](Mars%20Remote%20Sensing%20Project/Earlier%20deliverables/ocean%20first%20pres%20LE.pdf) in [`Earlier deliverables/`](Mars%20Remote%20Sensing%20Project/Earlier%20deliverables) |
 
 This repository is the project page and an off-drive backup of the project. The working copy lives on an external drive (about 430 GB with all derived rasters, measured 2026-10-22). The tree holds everything small: the scripts, the knowledge base, the ArcGIS project file, the hand-drawn training labels and every vector layer, the layouts, the logs and the deliverables. The rasters go in three [releases](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases).
 
@@ -322,9 +322,9 @@ The folders mirror the drive, so a path in the knowledge base (`<drive>\Mars Pro
 
 ```
 Mars Remote Sensing Project/
-  Deliverables/            what was handed in: the interim report (.docx, .pdf) and presentation
+  Deliverables/            what was handed in: the interim report (.docx, .pdf) and presentation (.pptx, .pdf)
     Final/                 the final deck, and paper/: the AASTeX source, its figures and the PDF
-  Earlier deliverables/    the prospectus and Presentation 1 (delivered; the deck as PDF)
+  Earlier deliverables/    the prospectus (.docx, .pdf) and Presentation 1 (the deck as PDF)
   PROJECT-KNOWLEDGE.md     the authoritative record: data, traps, every result, open questions
   NEXT-STEPS.md, HANDOFF-DESKTOP.md, INTERIM-PLAN.md
                            the working plan, the machine notes and the interim's plan (notes, not

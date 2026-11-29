@@ -2,7 +2,7 @@
 
 **Owner:** Logan M Edwards · OCN 4704 Remote Sensing · Fall 2026 · Florida Tech
 **File:** `<drive>\Mars Remote Sensing Project\PROJECT-KNOWLEDGE.md` (`Z:` on the laptop, `F:` on the desktop)
-**Started:** 2026-09-18 · **Last updated:** 2026-11-29 (§69.177).
+**Started:** 2026-09-18 · **Last updated:** 2026-11-29 (§69.178).
 
 The record of what is true about this project, and the authority for every number in the plans, the
 layouts and the deliverables. How to work is `HANDOFF-DESKTOP.md`; what to do next is `NEXT-STEPS.md`.
@@ -8784,3 +8784,12 @@ At the author's "ensure every part of it is finalized and doesn't contain incomp
 - **Pages that read as open now say they are closed:** `Mars Project\review_sheets\README.md` (the review stopped 11-10 at 3,791 of 9,287, the author's decision, §69.105, §69.152) opens with that; `NEXT-STEPS.md` and `HANDOFF-DESKTOP.md` open with a note to a reader that they are working notes, not deliverables, pointing to the paper, the deck and the project page. The two review sub-guides and `INTERIM-PLAN.md` already said so.
 - **The project page reordered for a reader:** "Where to start" moved from below the findings to directly under the two opening paragraphs, with one line naming the paper and the presentation as the deliverables; an "On this page" line links every section; the status paragraph, the state table and "The working record" stand under a new heading "Status", before Results. Lines were only moved, checked by script (the line multiset changes by the nav line and the heading only). The status line now says the paper's keywords and header were corrected on 11-23 and 11-29.
 - **Checked on GitHub after the push (044cb60, CI `check` and `paper` green):** at first every `/blob/` page answered 503 to this machine while githubstatus.com reported all systems operational; minutes later they loaded. This file renders whole (about 825,000 characters of text, this section included, no "too big" notice); the project page opens on "Where to start", all 11 "On this page" links reach a heading, and both `<details>` blocks render.
+
+### 69.178 Every deliverable readable in the browser; the deliverables looked at page by page — 2026-11-29, laptop **[V]**
+
+At the author's "continue to analyze and finalize it" (11-29), after §69.177.
+
+- **Read as a reader sees them:** every page of the final paper (51) and of the final deck's PDF (69) rendered with `pdftoppm` and read on contact sheets, page 1 of the paper at full size. Nothing unfinished: no blank or half-empty page, no figure off its page, no stray marker; page 1 carries §69.177's header.
+- **Two deliverables could not be opened on GitHub without Office:** the interim presentation was only a `.pptx` and the prospectus only a `.docx`, which GitHub does not show; the paper, the final deck, the interim report and Presentation 1 already had PDFs. Exported, each from its file as handed in and opened read-only, through the project's own `build\render_pdf.ps1` (PowerPoint) and `build\render_doc.ps1` (Word): `Deliverables\Mars Global Mosaic - Interim Presentation.pdf`, 32 pages for the deck's 32 slides, and `Earlier deliverables\Mars Mosaic - Project Prospectus.pdf`, 8 pages; both read on contact sheets, and the `.pptx` and `.docx` unchanged (git). Listed in `docs/figures.md` (check_repo requires every PDF there, and failed until they were), `Deliverables\README.md`, `Earlier deliverables\README.md`, and the project page, whose "Where to start" row now links all four earlier deliverables as PDFs.
+- `docs/figures.md`'s line for the paper names §69.177's header correction too.
+- **Clone only**, as §69.160–§69.177: `github_sync.py --to-drive adad8fd` copies the two new PDFs to the drive.
