@@ -2,7 +2,7 @@
 
 **Done (2026-11-17):** the report went in on 5 November and the presentation was given on 10 November (KB §69.79,
 §69.107). This plan is kept as the record of how the interim was built; the tables below describe the interim at its
-26 October cut, not the project now (for that, `NEXT-STEPS.md` "Resume here" and the final paper).
+26 October cut, not the project now (for that, `NEXT-STEPS.md` "Closed" and the final paper).
 
 **The presentation is 10 November 2026** (D16, the author, 2026-10-27); the report's date is not given, so plan
 it against the same day. The interim is the first deadline, about three weeks before the final on 8 December

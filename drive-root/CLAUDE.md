@@ -6,8 +6,8 @@ the laptop and `F:` on the desktop; every build script finds its own drive (`bui
 **Start here, in this order:**
 1. `Mars Remote Sensing Project\HANDOFF-DESKTOP.md`: the first ten minutes on a machine, where
    everything is, the working rules and the end of a session.
-2. `Mars Remote Sensing Project\NEXT-STEPS.md`, section "Resume here": the state at the last stop, the
-   dates and every open task with its command.
+2. `Mars Remote Sensing Project\NEXT-STEPS.md`, section "Closed": the project was closed on 2026-11-29
+   (tag `final-2026-11-29`); the state at the end, and what to do if a correction is needed.
 3. `Mars Remote Sensing Project\PROJECT-KNOWLEDGE.md`: the record and the authority on what is true. Its
    "where to look" table maps each topic to its sections; §1–§16 are current reference, §17 on the dated log.
 

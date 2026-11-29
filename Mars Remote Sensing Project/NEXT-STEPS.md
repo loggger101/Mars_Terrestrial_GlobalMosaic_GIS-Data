@@ -1,9 +1,12 @@
 # Mars Global Mosaic — next steps
 
+> **Closed 2026-11-29** (KB §69.181): the project is finished and tagged `final-2026-11-29`; nothing is left on
+> this plan. The talk of 8 December is the author's.
+
 > **For a reader:** this is the project's working plan, written to its own working sessions, not a deliverable.
 > The work is finished: the results are in the [final paper](Deliverables/Final/paper/mars_global_mosaic.pdf), the
-> [final presentation](Deliverables/Final) and on the [project page](../README.md). "Resume here", below, is the
-> state now; the numbered sections after it are the history of how the project was planned, kept as written.
+> [final presentation](Deliverables/Final) and on the [project page](../README.md). "Closed", below, is the
+> state at the end; the numbered sections after it are the history of how the project was planned, kept as written.
 
 The plan. `PROJECT-KNOWLEDGE.md` ("KB", § numbers point into it) is the record and the authority on what
 is true; when the two disagree, the KB wins and this file is fixed. Done work is recorded there and
@@ -21,13 +24,14 @@ checklist, is `HANDOFF-DESKTOP.md`.
 
 ---
 
-## Resume here — 2026-11-17 (§69.153)
+## Closed — 2026-11-29 (§69.181)
 
-Only the state and what is left; the history of every line is the KB section it cites and git (the 11-11 version
-of this section, with each run's dated account, is in the history; condensed 2026-11-17).
+"Resume here" until 2026-11-29 (§69.153); retired at the close. The state at the end; the history of every line
+is the KB section it cites and git (the section's earlier versions, with the close-out step by step, are in the
+history).
 
-**Where it stands: the work is finished and the data froze on 22 Nov; the final (8 Dec) and the closing remain**
-(brought current 2026-11-29, §69.176).
+**Where it stands: the work is finished, the data froze on 22 Nov and the project was closed on 29 Nov; the talk
+of 8 Dec is the author's.**
 - **The maps that lead the final** (D36, §69.82): the seven-class U-Net and SVM on the third label set, U-Net
   87.6 %, κ 0.844 and SVM 39.1 %, κ 0.288 on the 237 v2 held-out polygons; the rule recommends the U-Net, not the
   SVM, and the paper and deck say both. Every extra run, the edifice retrainings edf and edf2 included, is scored
@@ -43,37 +47,14 @@ of this section, with each run's dated account, is in the history; condensed 202
 - **The machines:** the drive and the clone agree (2026-11-29, §69.180). The corrections after the freeze
   (§69.160–§69.179, made on the laptop) were copied onto the drive with `github_sync.py --to-drive adad8fd`; a plain
   sync would copy and remove nothing. Nothing is running on the desktop.
+- **The close-out** (§13.1 P12, D27; §69.181), at the author's "go ahead and do the close-out now" (11-29), ahead
+  of the 9–12 Dec planned: the tag `final-2026-11-29` (named, as every release here, by its date of release, not
+  the planned `final-2026-12-08`) and its release with the paper, the deck and its PDF, the five thermal-change
+  rasters and `SHA256SUMS.txt`; `CITATION.cff` at that version; `docs/backup.md` "Not yet in a release": nothing.
 
-**Left, in order:**
-
-| # | what | who | when |
-|---|---|---|---|
-| 1 | Done 11-29 (§69.180): the drive took the clone's corrections. The freeze of 22 Nov holds: no new runs; any change is a correction, recorded in the KB with its reason, and made on the drive or copied onto it the same way | agent | done |
-| 2 | The final: the paper's PDF and the deck as committed (the deck finalised 11-29 with a PDF copy and speaker notes, KB §69.175); a last read of both against the KB if anything changed | author presents | **8 Dec** |
-| 3 | Closing the project (§13.1 P12, D27): tag `final-2026-12-08` and a final release, `CITATION.cff` completed (no ORCID), this plan closed with a header saying so, the memory and this section retired | agent | 9–12 Dec |
-
-**Row 3, step by step** (prepared 11-18, KB §69.157; ~1 h). Already done ahead of it: `CITATION.cff` has its
-`preferred-citation` for the paper (no ORCID); D14's smoke classes were settled on 11-03; the README reads as
-finished work (D43, §69.130).
-
-1. Checks, both clean: `git status` in the clone, `tools/check_repo.py`, `audit_record.py` (ArcGIS Python),
-   `verify_interim.py` on `final.py` and on the tex. If the paper or deck changed after 22 Nov, the change is in
-   the KB as a correction first.
-2. Assets, staged in the scratch folder, never in the clone: the paper's PDF and the deck as committed; the five
-   rasters of 17 Nov with their `.aux.xml` (`Mars Project\Global60\global60_thermal_change_0p5deg.tif`,
-   `global60_thermal_change_window.tif`, `global60_bandset_change_{nothermal,novisible,terrain}_0p5deg.tif`,
-   ~33 MB) zipped as `thermal-change-rasters.zip` with bare file names, no folder (`restore.py` unzips it into
-   `Mars Project\Global60\` and skips the paper and deck, which the tree already holds); `SHA256SUMS.txt` over
-   all three.
-3. `CITATION.cff`: `version: "final-2026-12-08"`, `date-released` the day of release, `month: 12` in
-   `preferred-citation`. `docs/backup.md` "Not yet in a release": the five rasters moved to the new release.
-4. `github_sync.py --commit`, then `git tag final-2026-12-08` and `git push origin final-2026-12-08`.
-5. `gh release create final-2026-12-08 <the three assets> --title "Final, 8 December 2026"` with notes saying:
-   the paper and deck as presented; the five rasters; the maps, models and vectors unchanged in
-   `data-2026-11-12`, which `restore.py` still takes. Older releases' notes are left as they are.
-6. This plan gets a header "Closed <date>"; this section is retired; the memory files are retired.
-
-**Waiting on the author:** nothing. No decision is open (§2); no review remains (§6). Optional, whenever
+**Left:** nothing on this plan. The talk of 8 Dec is the author's. If the paper or the deck changes before then,
+the change is a correction: recorded in the KB with its reason, rebuilt, committed, and the new file attached to
+`final-2026-11-29` with `gh release upload --clobber` beside a fresh `SHA256SUMS.txt`. Optional, whenever
 convenient: empty the Recycle Bins (~21 GB of finished scratch, §57.5).
 
 ---

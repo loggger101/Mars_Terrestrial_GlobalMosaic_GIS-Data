@@ -3,6 +3,8 @@
 > **For a reader:** the operating guide for working on the project's two machines, written to the next working
 > session, not a deliverable. For the project itself, start at the [project page](../README.md).
 
+> **The project was closed on 2026-11-29** (KB §69.181, tag `final-2026-11-29`); this guide is kept as written.
+
 How to pick the project up on either machine: the first ten minutes, where everything is, the working rules, and the
 end of a session. Current to 2026-11-10.
 

@@ -15,13 +15,14 @@ abstract: >-
   catalogues, and tests of how much the thermal infrared adds are included. The release
   holds the maps, the trained models and the vector layers; the repository holds every
   script and the record each number is checked against. Coursework for OCN 4704 Remote
-  Sensing, Fall 2026.
+  Sensing, Fall 2026; the final release holds the paper and the presentation for the talk of
+  8 December 2026.
 repository-code: "https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data"
 license:
   - CC-BY-4.0
   - MIT
-version: "data-2026-11-12"
-date-released: "2026-11-12"
+version: "final-2026-11-29"
+date-released: "2026-11-29"
 keywords:
   - Mars
   - remote sensing
@@ -43,5 +44,6 @@ preferred-citation:
   institution:
     name: "Florida Institute of Technology"
   year: 2026
+  month: 11
   notes: "Final report, OCN 4704 Remote Sensing, Fall 2026."
   url: "https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/blob/main/Mars%20Remote%20Sensing%20Project/Deliverables/Final/paper/mars_global_mosaic.pdf"

@@ -1,7 +1,7 @@
 # Backup, releases and restoring
 
 The project's working copy is an external drive. This repository is its off-drive backup. The tree
-holds everything small; three GitHub releases, the newest data release and the two derivatives releases, hold the rasters. This page lists what is in the
+holds everything small; four GitHub releases, the newest data release, the two derivatives releases and the final release, hold the rasters. This page lists what is in the
 releases, how the backup is kept current, and how to rebuild the drive from it. Each raster is
 described in [rasters.md](rasters.md), each vector layer in [the layer catalogue](../exports/README.md).
 
@@ -38,15 +38,22 @@ described in [rasters.md](rasters.md), each vector layer in [the layer catalogue
 | `global60-sidecars.zip` | their statistics and lineage |
 | `SHA256SUMS-derivatives-2026-11-11.txt` | checksums of every piece and of every reassembled file |
 
+[`final-2026-11-29`](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases/tag/final-2026-11-29), about 127 MB, the project's closing release (KB §69.181): the final paper and presentation as committed, and the last rasters that were in no release. The maps, models and vectors are unchanged in `data-2026-11-12`, which a restore still takes.
+
+| Asset | What |
+|---|---|
+| `mars_global_mosaic.pdf` | the final paper, 51 pages (the tree holds the same file in `Deliverables/Final/paper/`) |
+| `Mars_Global_Mosaic_Final_Presentation.pptx`, `.pdf` | the final presentation, 69 slides, and its PDF (the same files as in `Deliverables/Final/`) |
+| `thermal-change-rasters.zip` | the five rasters behind layouts 21 and 22, made 17 November (KB §69.148, §69.149): `global60_thermal_change_0p5deg.tif`, `global60_thermal_change_window.tif` and `global60_bandset_change_<set>_0p5deg.tif` for `nothermal`, `novisible` and `terrain`, each with its `.aux.xml`; bare file names, unzipped into `Mars Project/Global60/` |
+| `SHA256SUMS.txt` | checksums |
+
 `restore.py` ([Restoring](#restoring)) rejoins and checks them, taking each raster from the newest derivatives release that holds it. [`tools/check_remote.py`](../tools/check_remote.py), run by hand, checks every release's assets against their checksum files without downloading them. By hand: `cat global60_dem.tif.part* > global60_dem.tif` (or `copy /b a.part001+a.part002 a` in `cmd`), then check it against the sums.
 
 Not backed up anywhere but the drive (git history holds the files the repository once mirrored): the `.aprx` snapshots in `Mars Project/.backups/` (git versions `Mars Project.aprx` itself), the unpacked copy of the `.aprx` in `build/aprx_live/`, Presentation 1's figure folders (`build/le_img/`, most of `build/pres1_img/`) and its `.pptx` (the PDF is in `Earlier deliverables/`), the review contact sheets in `Mars Project/review_sheets/` (PNG, redrawn by `make_review_chips.py`; their guides and answer files are mirrored), the 30 Sep "new training" shapefile (a near copy of `Landform_TrainingSamples_terrain`), the three T1 band-subset stacks (re-computable), the `.ovr` pyramids (Build Pyramids re-creates them), `Global60/_0based_originals/` (the ±60° landform maps before their recode, KB §36) and the other geodatabase rasters, mostly legacy products the knowledge base finds defective and superseded (percent-rise slopes on a degree grid, a global composite mixing raw elevation with 8-bit bands).
 
 ## Not yet in a release
 
-Nothing a restore needs. `data-2026-11-12` holds every model and window map, the two edifice retrainings' included (KB §69.130).
-
-Since 17 November, the five rasters behind layouts 21 and 22 (`Global60/global60_thermal_change_0p5deg.tif`, `global60_thermal_change_window.tif` and `global60_bandset_change_<set>_0p5deg.tif`, 33 MB in all) are in no release. They are rebuilt from the released maps in under ten minutes by `make_thermal_change.py --window 25 -55 115 -25` and `make_bandset_change.py` (KB §69.148, §69.149).
+Nothing. `data-2026-11-12` holds every model and window map, the two edifice retrainings' included (KB §69.130), and since 29 November `final-2026-11-29` holds the five thermal-change rasters of 17 November, which were in no release until then (KB §69.181). They can also be rebuilt from the released maps in under ten minutes by `make_thermal_change.py --window 25 -55 115 -25` and `make_bandset_change.py` (KB §69.148, §69.149).
 
 ## Keeping it current
 
@@ -99,7 +106,7 @@ python restore.py --dest E:\ --dry-run
 python restore.py --dest E:\
 ```
 
-It copies the repository's folders into place, downloads the newest data release and both derivatives releases, the patched rasters from the newer one and the rest from the older (88.5 GB from `data-2026-11-12` on, KB §69.131; `--all-releases` adds the older data releases), checks every download against GitHub's SHA-256, unzips each bundle where it belongs, rejoins the split rasters into `Mars Project/Global60/` and checks each against its whole-file hash. Downloads resume if interrupted, and it never overwrites an existing file unless given `--force`. `--only <text>` restores just the assets whose names contain that text. The two Pro-GUI SVM maps, the segmentation and the GeoPackage go to `Mars Project/restored_from_gdb/`.
+It copies the repository's folders into place, downloads the newest data release, both derivatives releases and the final release (whose paper and deck it skips, since the tree holds them), the patched rasters from the newer one and the rest from the older (88.5 GB from `data-2026-11-12` on, KB §69.131; `--all-releases` adds the older data releases), checks every download against GitHub's SHA-256, unzips each bundle where it belongs, rejoins the split rasters into `Mars Project/Global60/` and checks each against its whole-file hash. Downloads resume if interrupted, and it never overwrites an existing file unless given `--force`. `--only <text>` restores just the assets whose names contain that text. The two Pro-GUI SVM maps, the segmentation and the GeoPackage go to `Mars Project/restored_from_gdb/`.
 
 **Tested 2026-11-05 on part of a restore** (KB §69.75, §69.76): `--only athabasca` from `data-2026-10-29` restored 145 files, 1.18 GB, each identical to the drive's copy by SHA-256; the repository's 1,509 tree files copied identically; and `global60_dem.tif` rejoined from its 2 parts to its SHA256SUMS hash, differing from the drive's copy only in the patched column 53346. The steps below have not been run after a restore. **Checked 2026-11-11** (KB §69.113): `--dry-run` lists the five patched rasters from `derivatives-2026-11-11` and everything else from `derivatives-2026-10-06` and `data-2026-11-10`; the patched pieces themselves have not been downloaded and rejoined.
 
