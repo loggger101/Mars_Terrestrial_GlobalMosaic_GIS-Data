@@ -456,7 +456,8 @@ RECORD = [   # (head, text): what makes the record traceable, one card each (KB 
 
 USING = [   # (head, text): how to get and use the original work, one card each
     ("Get it",
-     "The rasters are in three GitHub releases (data-2026-11-12, 14.0 GB, and two derivatives releases); restore.py "
+     "The rasters are in four GitHub releases (data-2026-11-12, 14.0 GB, two derivatives releases and "
+     "final-2026-11-29); restore.py "
      "downloads, rejoins and checks them. Labels and vectors are in the repository."),
     ("Read it",
      "GeoTIFFs and a GeoPackage: QGIS and GDAL read every file, no ArcGIS needed. Pixel value is the class code, 1–7; "
