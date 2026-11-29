@@ -8,7 +8,7 @@
 How to pick the project up on either machine: the first ten minutes, where everything is, the working rules, and the
 end of a session. Current to 2026-11-10.
 
-**Read this file first, then `NEXT-STEPS.md` "Resume here" (the state, the dates and every open task), then
+**Read this file first, then `NEXT-STEPS.md` "Closed" ("Resume here" until 11-29: the state at the end), then
 `PROJECT-KNOWLEDGE.md` as needed.** The record (`PROJECT-KNOWLEDGE.md`, "KB" below; § numbers point into it, and its
 "where to look" table maps topics to sections) is the authority on what is true; this file and `NEXT-STEPS.md` are
 plans. When they disagree, the KB wins and the plan is fixed.
@@ -37,7 +37,7 @@ plans. When they disagree, the KB wins and the plan is fixed.
 | what | where |
 |---|---|
 | the record | `Mars Remote Sensing Project\PROJECT-KNOWLEDGE.md` (§1–§16 reference, §17 on the dated log; §11 open questions; tags `[V]` verified, `[E]` earlier, `[?]` open) |
-| the plan | `Mars Remote Sensing Project\NEXT-STEPS.md` ("Resume here"; standing §1; decisions §2; after-review steps §3; tests §4; desktop jobs §5; the review §6; figures and the final §7; schedule §8; risks §9; ruled out §10) |
+| the plan | `Mars Remote Sensing Project\NEXT-STEPS.md` ("Closed", was "Resume here"; standing §1; decisions §2; after-review steps §3; tests §4; desktop jobs §5; the review §6; figures and the final §7; schedule §8; risks §9; ruled out §10) |
 | the interim plan | `Mars Remote Sensing Project\INTERIM-PLAN.md` (done: report 5 Nov, talk 10 Nov; kept as the record of the living build and its commands §0; progress facts §3; hypotheses §5; timeline §6; wording traps §7) |
 | scripts | `Mars Remote Sensing Project\build\` (275 `.py` / `.ps1`, 274 on the project page, `neutral_voice.py` kept off it; catalogue in the repo's `docs/scripts.md`); logs and test results in `build\logs\` |
 | interim deck and report | `Mars Remote Sensing Project\Deliverables\Mars Global Mosaic - Interim Presentation.pptx` (32 slides) and `Mars Mosaic - Interim Report.docx` (21 pages), built from `build\interim.py` |
