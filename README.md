@@ -12,7 +12,7 @@ The analysis extent is **±60° latitude** (86.6% of the surface), set by the co
 
 This repository is the project page and an off-drive backup of the project. The working copy lives on an external drive (about 430 GB with all derived rasters, measured 2026-10-22). The tree holds everything small: the scripts, the knowledge base, the ArcGIS project file, the hand-drawn training labels and every vector layer, the layouts, the logs and the deliverables. The rasters go in three [releases](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases).
 
-**Contents:** [knowledge base](Mars%20Remote%20Sensing%20Project/PROJECT-KNOWLEDGE.md) (the full record, every number tagged verified or open) · [rasters](docs/rasters.md) and [vector layers](exports/README.md) (what each one is) · [figures](docs/figures.md) (every map sheet and chart, with the script that makes it) · [build scripts](docs/scripts.md) (all 274, by purpose) · [software environment](docs/environment.md) (each machine's versions, read from the machine) · [backup and restore](docs/backup.md)
+**Contents:** [original work](docs/contributions.md) (what exists only here, what each piece is good for, and the findings others can use) · [knowledge base](Mars%20Remote%20Sensing%20Project/PROJECT-KNOWLEDGE.md) (the full record, every number tagged verified or open) · [rasters](docs/rasters.md) and [vector layers](exports/README.md) (what each one is) · [figures](docs/figures.md) (every map sheet and chart, with the script that makes it) · [build scripts](docs/scripts.md) (all 274, by purpose) · [software environment](docs/environment.md) (each machine's versions, read from the machine) · [backup and restore](docs/backup.md)
 
 [![Mars ±60° landform classification, seven classes, from a U-Net on the third label set](docs/thumbs/17c_unet_v3_provinces.jpg)](Mars%20Project/Global60/layouts/17c_unet_v3_provinces.png)
 *The lead map: seven landform classes over ±60° from a U-Net trained on the third label set, scored on polygons it never saw (layout 17c; the SVM map on the same labels is layout 04c, the seven-class map on the reviewed labels 04b, the four-class map 04).*
@@ -40,14 +40,15 @@ The prospectus asked whether a co-registered visible and thermal-infrared mosaic
 | To read | Open |
 |---|---|
 | The final paper (AASTeX, PDF) | [`mars_global_mosaic.pdf`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/paper/mars_global_mosaic.pdf); its source and figures are beside it in [`Deliverables/Final/paper/`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/paper) |
-| The final presentation | [`Mars Global Mosaic - Final Presentation.pptx`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation.pptx) |
+| The original work, and what it is good for | [`docs/contributions.md`](docs/contributions.md): five original products with their uses and limits, six findings others can use, and the full inventory |
+| The final presentation | [`Mars Global Mosaic - Final Presentation.pptx`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation.pptx), with a [PDF copy](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation.pdf) and its [speaker notes](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation%20-%20Speaker%20Notes.md) |
 | The lead maps | layouts [17c](Mars%20Project/Global60/layouts/17c_unet_v3_provinces.png) (U-Net) and [04c](Mars%20Project/Global60/layouts/04c_global60_landforms_v3.png) (SVM); all 32 sheets are under [Layouts](#layouts) |
 | The results in brief, with their charts | [Results](#results), below |
 | The maps and layers themselves | [Using the data](#using-the-data); ArcGIS Pro is not needed |
 | How any number was reached | the [knowledge base](Mars%20Remote%20Sensing%20Project/PROJECT-KNOWLEDGE.md), by section number (the paper's source cites one beside every number) |
 | The earlier deliverables | the interim report and presentation in [`Deliverables/`](Mars%20Remote%20Sensing%20Project/Deliverables); the prospectus and Presentation 1 in [`Earlier deliverables/`](Mars%20Remote%20Sensing%20Project/Earlier%20deliverables) |
 
-**The work is finished.** The maps and data are final as of 12 November 2026, the deck as of 16 November and the paper as of 17 November, when six layouts and the map of where the thermal bands change the classification were added, for the final due **8 December 2026**; no run is in progress, and every result is in the paper and the knowledge base, and all but the 17 November layouts in the deck.
+**The work is finished.** The maps and data are final as of 12 November 2026, the paper as of 17 November, when six layouts and the map of where the thermal bands change the classification were added, and the deck as of 29 November, for the final due **8 December 2026**; no run is in progress, and every result is in the paper, the deck and the knowledge base.
 
 | Part of the project | State |
 |---|---|

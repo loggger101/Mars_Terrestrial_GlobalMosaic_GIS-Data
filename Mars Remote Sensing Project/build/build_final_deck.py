@@ -215,8 +215,20 @@ def is_layout(path):
     return os.path.basename(os.path.dirname(path)) == "dark" and os.path.basename(path)[:2].isdigit()
 
 
+def cropped(path, box):
+    """A picture cut to box (left, top, right, bottom, source pixels), in memory like tight(): a full layout sheet's
+    map frame without its title and notes (KB §69.165). Returns the key add_pic and png_size take."""
+    key = "%s|crop%s" % (path, box)
+    if key not in _TIGHT:
+        im = Image.open(path).convert("RGB").crop(box)
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        _TIGHT[key] = (buf.getvalue(), im.size)
+    return key
+
+
 def png_size(path):
-    if is_layout(path):
+    if path in _TIGHT or is_layout(path):
         return tight(path)[1]
     with Image.open(path) as im:
         return im.size
@@ -236,7 +248,7 @@ def add_pic(s, path, x, y, w=None, h=None):
         w = int(h * px_w / px_h)
     if h is None:
         h = int(w * px_h / px_w)
-    src = io.BytesIO(tight(path)[0]) if is_layout(path) else path
+    src = io.BytesIO(tight(path)[0]) if (path in _TIGHT or is_layout(path)) else path
     s.shapes.add_picture(src, Emu(x), Emu(y), Emu(w), Emu(h))
     return w, h
 
@@ -264,8 +276,8 @@ def split_legend(s, f, path):
         y = BODY_Y + ph + 8 * PT
         lw_px, lh_px = png_size(lg)
         lh = BODY_Y + FIG_H - y
-        lw = min(int(lh * lw_px / lh_px), tw, lw_px * LEGEND)
-        add_pic(s, lg, x, y, w=lw, h=int(lw * lh_px / lw_px))
+        lw = min(int(lh * lw_px / lh_px), tw, int(lw_px * LEGEND * 1.6))   # larger beside a tall map (KB §69.172)
+        add_pic(s, lg, x, y + (lh - int(lw * lh_px / lw_px)) // 2, w=lw, h=int(lw * lh_px / lw_px))
         return True
     w = CONTENT_W
     h = int(w * px_h / px_w)
@@ -301,6 +313,8 @@ def figure_slide(prs, f):
     if f.get("verdict"):                     # the hypothesis slides: the answer on the kicker's line
         pill(s, f["verdict"])
     paths = [image_path(k, r) for k, r in f["images"]]
+    if f.get("crop"):                        # crop: one box per image, or None to keep it whole
+        paths = [cropped(p, b) if b else p for p, b in zip(paths, f["crop"])]
     if len(paths) == 1:
         px_w, px_h = png_size(paths[0])
         aspect = px_w / float(px_h)
@@ -311,8 +325,8 @@ def figure_slide(prs, f):
             tw = RIGHT - x
             bullets(s, f["points"], size=15 if tw > 300 * PT else 14, top=BODY_Y + 8 * PT,
                     height=320 * PT, space=12, left=x, width=tw)
-        elif split_legend(s, f, paths[0]):   # map full width; takeaways and legend beneath
-            pass
+        elif not f.get("whole") and split_legend(s, f, paths[0]):   # map full width; takeaways and legend beneath
+            pass                             # (whole: a light-ground export placed as it is, KB §69.161)
         else:                                # a wide figure: full width, takeaways beneath
             w = CONTENT_W
             h = int(w / aspect)
@@ -322,12 +336,23 @@ def figure_slide(prs, f):
                 w = int(h * aspect)
             add_pic(s, paths[0], MARGIN + (CONTENT_W - w) // 2, BODY_Y, w=w, h=h)
             below(s, f, BODY_Y + h + 12 * PT)
+    elif f.get("stack"):                     # figures stacked in the left column, takeaways right (KB §69.169)
+        gap = 10 * PT
+        aspects = [png_size(p)[0] / float(png_size(p)[1]) for p in paths]
+        w = min(f["stack"] * PT, int((FIG_H - gap * (len(paths) - 1)) / sum(1 / a for a in aspects)))
+        y = BODY_Y
+        for p in paths:
+            _, h = add_pic(s, p, MARGIN, y, w=w)
+            y += h + gap
+        x = MARGIN + w + 24 * PT
+        bullets(s, f["points"], size=15 if RIGHT - x > 300 * PT else 14, top=BODY_Y + 8 * PT,
+                height=BOTTOM - BODY_Y - 8 * PT, space=10, left=x, width=RIGHT - x)
     else:                                    # figures side by side, takeaways beneath
         gap = 16 * PT
         w = int((CONTENT_W - gap * (len(paths) - 1)) / len(paths))
         h = 0
         for i, p in enumerate(paths):
-            _, h = add_pic(s, p, MARGIN + i * (w + gap), BODY_Y, w=w)
+            h = max(h, add_pic(s, p, MARGIN + i * (w + gap), BODY_Y, w=w)[1])   # the tallest, not the last
         below(s, f, BODY_Y + h + 12 * PT)
     for sh in s.shapes:                      # alt text: the slide's title, not the image's file name (KB §69.9)
         if sh.shape_type == 13:
@@ -358,13 +383,13 @@ def issue_cards(s, items, cols, top, h, size):
 
 def data_slides(prs, group):
     """The bands table and the correlation slide, as the interim draws them (build_interim_live.py lines 426-452)."""
-    s = new(prs, "Relevant Spectral Bands", group)
+    s = new(prs, "The five layers and what each contributes", group)
     table(s, ["Band or product", "Wavelength", "Cell", "What it contributes"],
           [[c.replace("r −", "r −").replace("| ≤ ", "| ≤ ") for c in r]
            for r in F.BANDS],                                             # "r −0.49" and "|r| ≤ 0.12" unbroken
           widths=[2.4, 2.25, 0.75, 5.6], size=14, row_h=60 * PT, bold_first=True)
 
-    s = new(prs, "Why Fuse Them: Three Independent Dimensions", group)
+    s = new(prs, "Why fuse them: three independent dimensions", group)
     c = F.CORRELATION
     rows = [[b] + [("%+.3f" % v).replace("-", MINUS) if v != 1 else "1" for v in r]
             for b, r in zip(c["bands"], c["r"])]
@@ -391,44 +416,101 @@ def title_slide(prs):
     s = blank(prs, dark=True)
     hero_image(s, VISIBLE, CANYON, CREDIT_VIS, GRID)
     veil(s, [(0, 97), (45, 93), (100, 38)])
-    kicker(s, "Final presentation  ·  " + F.COURSE, y=152 * PT, dark=True)
+    kicker(s, "Final presentation  ·  " + F.COURSE_NAME, y=152 * PT, dark=True)
     line(s, MARGIN, 170 * PT, 700 * PT, 70 * PT, F.DECK_TITLE, 54, font=HEAD, color=WHITE)
     subtitle = F.TITLE[len(F.DECK_TITLE) + 2:] if F.TITLE.startswith(F.DECK_TITLE + ": ") else F.TITLE   # not twice
     line(s, MARGIN, 246 * PT, 500 * PT, 56 * PT, subtitle, 20, color=PALE)
     line(s, MARGIN, 322 * PT, 500 * PT, 22 * PT, F.AUTHOR, 16, bold=True, color=WHITE)
-    line(s, MARGIN, 344 * PT, 500 * PT, 18 * PT, "Status as of " + F.STATUS_DATE, 12, color=PALE)
+    line(s, MARGIN, 344 * PT, 500 * PT, 18 * PT, F.TALK_DATE + "  ·  data frozen " + F.FREEZE_DATE, 12, color=PALE)
     credit(s, CREDIT_VIS)
-    notes(s, "The final presentation, " + F.STATUS_DATE + ".")
+    speak(s, "title")
     no_footer.append(len(prs.slides._sldIdLst))
 
 
 # ------------------------------------------------------------ the final deck's own slides
 KB_REF = re.compile(r"\s*\((§[^)]*)\)")      # "(§40.1, §43.2)" at the end of a limit: to the notes, off the slide
+SPOKEN = set()                               # the NOTES keys used; every one must be (KB §69.162)
+SCRIPT = []                                  # (slide id, NOTES key) in talk order, for the rehearsal script
 
 
 def notes(s, text):
-    """Speaker notes: here, the KB sections behind the slide (KB §69.9: no KB reference on a slide)."""
+    """Speaker notes set as given (the bibliography's, which counts its own entries)."""
     s.notes_slide.notes_text_frame.text = text
     return s
 
 
-def divider(prs, number, head, blurb, night):
-    """A part's opening: the Ius mosaic, a veil, the part's number, name and one line (the interim's results slide)."""
+def speak(s, key, sources=None):
+    """Speaker notes from final.NOTES[key], the talking points, then the KB sections behind the slide (KB §69.9: no
+    KB reference on a slide). A slide with no note fails the build (KB §69.162)."""
+    if key not in F.NOTES:
+        sys.exit("no speaker note in final.NOTES for %r" % key)
+    SPOKEN.add(key)
+    SCRIPT.append((s.slide_id, key))
+    text = F.NOTES[key]
+    if sources:
+        text += "\n\nSources: the project's knowledge base (PROJECT-KNOWLEDGE.md) " + sources + "."
+    return notes(s, text)
+
+
+def scoring_slide(prs, group):
+    """How every score in the classification part is read: six definitions as cards (KB §69.162)."""
+    s = new(prs, "How the maps are scored", group)
+    issue_cards(s, F.SCORING, 3, BODY_Y, 150 * PT, 14)
+    note(s, "Every score in this part is on held-out labels unless the slide says otherwise.", BODY_Y + 334 * PT,
+         size=14)
+    speak(s, "How the maps are scored", "§31.3, §55.3, §57, §69.18, §69.44")
+
+
+def divider(prs, number, head, blurb, night, kick=None):
+    """A part's opening: the Ius mosaic, a veil, the part's number, name and one line (the interim's results slide).
+    kick replaces "Part <number>" (the appendix's, KB §69.168)."""
     s = blank(prs, dark=True)
     bg, cr = (NIGHT, CREDIT_NIGHT) if night else (VISIBLE, CREDIT_VIS)
     hero_image(s, bg, CANYON, cr, GRID)
     veil(s, [(0, 94), (60, 86), (100, 60)])
-    kicker(s, "Part " + number, y=112 * PT, dark=True)
+    kicker(s, kick or "Part " + number, y=112 * PT, dark=True)
     line(s, MARGIN, 130 * PT, CONTENT_W, 56 * PT, head, 44, font=HEAD, color=WHITE)
     line(s, MARGIN, 192 * PT, 620 * PT, 40 * PT, blurb, 16, color=PALE)
     credit(s, cr)
     no_footer.append(len(prs.slides._sldIdLst))
-    return notes(s, "Part %s: %s." % (number, head))
+    return speak(s, "Part: " + head)
+
+
+def contribution_slides(prs, kick):
+    """The part on what the project leaves: its original work, what each piece is good for and its limit (a table,
+    with what is not original beneath), a slide for each product shown, the findings others can use (six cards) and
+    how to use it all (six cards) (KB §69.163–§69.165)."""
+    s = new(prs, "Original work: what exists only here", kick)
+    table(s, ["Original product", "Why it exists only here", "Useful for", "Its limit"],
+          [list(r[:4]) for r in F.ORIGINAL_WORK],
+          widths=[1.9, 3.4, 3.1, 2.7], size=12, row_h=56 * PT, bold_first=True)
+    note(s, F.NOT_ORIGINAL, BODY_Y + 350 * PT, size=12)
+    speak(s, "Original work: what exists only here",
+          "; ".join("%s %s (%s)" % (r[0], r[5], r[4]) for r in F.ORIGINAL_WORK))
+    for f in F.ORIGINAL_SLIDES:
+        speak(figure_slide(prs, dict(f, group=kick)), f["title"], f["source"])
+    s = new(prs, "Original findings others can use", kick)
+    items = [(head, KB_REF.sub("", body).rstrip(".") + ".") for head, body in F.ORIGINAL_FINDINGS]
+    issue_cards(s, items, 3, BODY_Y, int((BOTTOM - BODY_Y - 14 * PT) / 2), 16)
+    speak(s, "Original findings others can use",
+          "; ".join("%s %s" % (head, ", ".join(KB_REF.findall(body))) for head, body in F.ORIGINAL_FINDINGS))
+    for f in F.FINDING_SLIDES:
+        speak(figure_slide(prs, dict(f, group=kick)), f["title"], f["source"])
+    s = new(prs, "Who can use it, and for what", kick)
+    issue_cards(s, F.AUDIENCES, 3, BODY_Y, int((BOTTOM - BODY_Y - 14 * PT) / 2), 17)
+    speak(s, "Who can use it, and for what", "§42.2, §53.4, §69.45, §69.52, §69.81, §69.144")
+    s = new(prs, "Using the original work", kick)
+    issue_cards(s, F.USING, 3, BODY_Y, int((BOTTOM - BODY_Y - 14 * PT) / 2), 17)
+    speak(s, "Using the original work", "§57.4, §69.130, §69.150; README.md, docs/backup.md, CITATION.cff")
+    s = new(prs, "A traceable record: every number can be checked", kick)
+    issue_cards(s, F.RECORD, 3, BODY_Y, int((BOTTOM - BODY_Y - 14 * PT) / 2), 17)
+    speak(s, "A traceable record: every number can be checked",
+          "§45, §69.3, §69.42, §69.150; docs/scripts.md, build/logs/, .github/workflows/")
 
 
 def question_slide(prs, group):
     """The question and the four goals, as the interim's goals slide."""
-    s = notes(new(prs, "The Question", group), "Sources: PROJECT-KNOWLEDGE.md §14.4.")
+    s = speak(new(prs, "The question and the goals", group), "The question and the goals", "§14.4")
     line(s, MARGIN, BODY_Y, CONTENT_W, 90 * PT, F.QUESTION, 19, font=HEAD, italic=True, color=INK)
     gap = 16 * PT
     cw = int((CONTENT_W - 3 * gap) / 4)
@@ -442,70 +524,250 @@ def question_slide(prs, group):
 prs = deck()
 no_footer = []                               # slide numbers that carry no footer
 title_slide(prs)
+
+
+def outline_slide(prs):
+    """The talk in six parts, the last, the original work, on a card (KB §69.168). The parts are read from FIGURES'
+    sections and ORIGINAL_PART, so the outline cannot drift from the deck."""
+    parts = [f["section"] for f in F.FIGURES if "section" in f] + [F.ORIGINAL_PART]
+    s = new(prs, "The talk in six parts", "Outline")
+    row = 60 * PT
+    for i, (head, blurb) in enumerate(parts):
+        y = BODY_Y + i * (row + 4 * PT)
+        if i == len(parts) - 1:
+            card(s, MARGIN - 10 * PT, y - 8 * PT, CONTENT_W + 20 * PT, row)
+        dot(s, MARGIN, y, 30 * PT, "%02d" % (i + 1), size=11)
+        line(s, MARGIN + 46 * PT, y, 290 * PT, 30 * PT, head, 20, font=HEAD, color=WHITE)
+        line(s, MARGIN + 346 * PT, y + 4 * PT, CONTENT_W - 346 * PT, 40 * PT, blurb, 15, color=PALE)
+    assert len(parts) == 6, "the outline's title says six parts"
+    speak(s, "The talk in six parts")
+
+
+outline_slide(prs)
 part, group = 0, None
 for f in F.FIGURES:
     if "section" in f:
         part += 1
         group = f["section"][0]
         divider(prs, "%02d" % part, f["section"][0], f["section"][1], night=part % 2 == 0)
+    elif "group" in f:                       # a part with no divider (the opening question, KB §69.161)
+        group = f["group"]
     if f.get("special") == "question":
         question_slide(prs, group)
     elif f.get("special") == "bands":
         data_slides(prs, group)
-        for sl in list(prs.slides)[-2:]:
-            notes(sl, "Sources: PROJECT-KNOWLEDGE.md §3, §18.3, §28.10.")
+        speak(list(prs.slides)[-2], "The five layers and what each contributes", "§3, §18.3, §20, §24.1")
+        speak(list(prs.slides)[-1], "Why fuse them: three independent dimensions", "§18.3, §28.10")
     elif f.get("special") == "correlation":
         pass                                 # drawn with the bands table by data_slides
+    elif f.get("special") == "scoring":
+        scoring_slide(prs, group)
     else:
-        notes(figure_slide(prs, dict(f, group=group)), "Sources: PROJECT-KNOWLEDGE.md " + f["source"] + ".")
+        speak(figure_slide(prs, dict(f, group=group)), f["title"], f["source"])
 
-# ------------------------------------------------------------ verdicts, limits, conclusions, next
-part += 1
-divider(prs, "%02d" % part, "What It Adds Up To", "The hypotheses, the limits, the answer", night=part % 2 == 0)
-group = "What it adds up to"
+# ------------------------------------------------------------ verdicts, limits, conclusions, next: in the last part,
+# "The answer", whose divider opens FIGURES' last entry (one divider, not two, since KB §69.161)
 
-s = new(prs, "The Hypotheses and Tests", group)
+s = new(prs, "The hypotheses and tests: the verdicts", group)
 table(s, ["", "Claim", "Verdict"], [list(r[:3]) for r in F.HYPOTHESES],
       widths=[0.5, 3.8, 6.8], size=13, row_h=46 * PT, bold_first=True)   # 8 rows since Q6 (KB 69.132)
-notes(s, "Sources: PROJECT-KNOWLEDGE.md " + "; ".join("%s %s" % (r[0], r[3]) for r in F.HYPOTHESES) + ".")
+speak(s, "The hypotheses and tests: the verdicts", "; ".join("%s %s" % (r[0], r[3]) for r in F.HYPOTHESES))
 
 s = new(prs, "Limits", group)
 items = [(head, KB_REF.sub("", body).rstrip(".") + ".") for head, body in F.LIMITS]
-issue_cards(s, items, 2, BODY_Y, int((BOTTOM - BODY_Y - 3 * 14 * PT) / 4), 11)
-notes(s, "Sources: PROJECT-KNOWLEDGE.md " + "; ".join(
-    "%s %s" % (head.split(":")[0], ", ".join(KB_REF.findall(body))) for head, body in F.LIMITS) + ".")
+issue_cards(s, items, 2, BODY_Y, int((BOTTOM - BODY_Y - 3 * 14 * PT) / 4), 13)
+speak(s, "Limits", "; ".join("%s %s" % (head, ", ".join(KB_REF.findall(body))) for head, body in F.LIMITS))
 
-s = notes(new(prs, "Conclusions", group), "The conclusions of the paper, item for item.")
+s = speak(new(prs, "Conclusions", group), "Conclusions", "§69.151 and the paper's Conclusions")
 bullets(s, F.CONCLUSIONS, size=17, top=BODY_Y, height=BOTTOM - BODY_Y, space=14)
 
-s = notes(new(prs, "What Next", group), "NEXT-STEPS.md §12.4 W6 and §14.")
+# ------------------------------------------------------------ the last part: what the project leaves (KB §69.165),
+# then what next, which builds on it
+part += 1
+divider(prs, "%02d" % part, F.ORIGINAL_PART[0], F.ORIGINAL_PART[1], night=part % 2 == 0)
+group = F.ORIGINAL_PART[0]
+contribution_slides(prs, group)
+
+s = speak(new(prs, "What next", group), "What next", "NEXT-STEPS.md §12.4 W6 and §14")
 gap = 14 * PT
 n = len(F.NEXT_STEPS)
 cw = int((CONTENT_W - (n - 1) * gap) / n)
 for i, text in enumerate(F.NEXT_STEPS):
     x = MARGIN + i * (cw + gap)
-    card(s, x, BODY_Y, cw, 220 * PT)
+    card(s, x, BODY_Y, cw, 250 * PT)
     dot(s, x + 14 * PT, BODY_Y + 14 * PT, 26 * PT, i + 1, size=12)
-    line(s, x + 14 * PT, BODY_Y + 50 * PT, cw - 28 * PT, 164 * PT, text, 13, color=INK)
-note(s, F.DATA, BODY_Y + 244 * PT, size=13)
+    line(s, x + 14 * PT, BODY_Y + 50 * PT, cw - 28 * PT, 194 * PT, text, 16, color=INK)
+note(s, F.DATA, BODY_Y + 274 * PT, size=14)
 
 s = blank(prs, dark=True)
 hero_image(s, VISIBLE, CANYON, CREDIT_VIS, GRID)
 veil(s, [(0, 97), (45, 93), (100, 38)])
 line(s, MARGIN, 170 * PT, 700 * PT, 70 * PT, "Questions?", 54, font=HEAD, color=WHITE)
 line(s, MARGIN, 246 * PT, 560 * PT, 56 * PT, F.TITLE, 18, color=PALE)
-line(s, MARGIN, 322 * PT, 560 * PT, 22 * PT, F.AUTHOR + "  ·  " + F.COURSE, 14, color=WHITE)
+line(s, MARGIN, 322 * PT, 560 * PT, 22 * PT, F.AUTHOR + "  ·  " + F.COURSE_NAME, 14, color=WHITE)
 credit(s, CREDIT_VIS)
-notes(s, "Questions.")
+speak(s, "Questions")
 no_footer.append(len(prs.slides._sldIdLst))
 
+
+# ------------------------------------------------------------ the bibliography, from the paper's own references.bib
+BIB = os.path.join(os.path.dirname(HERE), "Deliverables", "Final", "paper", "references.bib")
+JOURNALS = {"Journal of Geophysical Research (Planets)": "J. Geophys. Res. Planets",
+            "Journal of Geophysical Research": "J. Geophys. Res.",
+            "Transactions, American Geophysical Union": "Trans. AGU",
+            "Photogrammetric Engineering and Remote Sensing": "Photogramm. Eng. Remote Sens.",
+            "Computer Vision, Graphics, and Image Processing": "Comput. Vis. Graph. Image Process.",
+            "IEEE Transactions on Pattern Analysis and Machine Intelligence": "IEEE Trans. PAMI",
+            "Remote Sensing of Environment": "Remote Sens. Environ.",
+            "Space Science Reviews": "Space Sci. Rev.",
+            "Planetary and Space Science": "Planet. Space Sci.",
+            "Earth and Space Science": "Earth Space Sci."}
+
+
+def _bibfields(body):
+    """name = {braced value} or name = number, braces nested up to three deep."""
+    out = {}
+    for m in re.finditer(r"(\w+)\s*=\s*(\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|\d+)", body):
+        out[m.group(1).lower()] = m.group(2)
+    return out
+
+
+def _plain(tex):
+    """A BibTeX value as slide text: accents, ≥, & and spacing made plain, braces gone."""
+    for a, b in [(r"{\'a}", "á"), (r"{\"u}", "ü"), (r"{\"o}", "ö"), (r"$\geq$", "≥"), (r"\&", "&"), ("~", " "),
+                 ("--", "–")]:
+        tex = tex.replace(a, b)
+    return re.sub(r"\s+", " ", tex.replace("{", "").replace("}", "")).strip()
+
+
+def _authors(raw):
+    names = [n.strip() for n in re.split(r"\s+and\s+", raw.strip()[1:-1])]
+    sur = [_plain(n.split(",")[0]) for n in names]
+    if len(names) == 1:
+        return sur[0]
+    if len(names) == 2 and names[1] != "others":
+        return sur[0] + " & " + sur[1]
+    return sur[0] + " et al."
+
+
+def bibliography(keys):
+    """(lead, rest) per key in alphabetical order: lead 'Robbins & Hynek 2012', rest the title and where it appeared."""
+    text = open(BIB, encoding="utf-8").read()
+    entries = {m.group(2): (m.group(1).lower(), _bibfields(m.group(3)))
+               for m in re.finditer(r"@(\w+)\{([^,]+),(.*?)\n\}", text, re.S)}
+    missing = [k for k in keys if k not in entries]
+    assert not missing, "BIBLIOGRAPHY keys not in references.bib: %s" % missing
+    out = []
+    for k in keys:
+        kind, f = entries[k]
+        val = lambda n: _plain(f[n][1:-1] if f[n].startswith("{") else f[n]) if n in f else ""
+        where = JOURNALS.get(val("journal"), val("journal")) or val("booktitle") or val("publisher")
+        if kind == "article":
+            where += ", " + val("volume") + ", " + val("pages")
+        elif kind == "inproceedings" and val("pages"):
+            where += ", " + val("pages")
+        elif kind == "misc" and val("url"):
+            where += ", " + val("url").replace("https://", "")
+        out.append((_authors(f["author"]) + " " + val("year"), val("title").rstrip(".") + ". " + where + "."))
+    return sorted(out, key=lambda e: e[0].lower())
+
+
+total = len(F.BIBLIOGRAPHY)
+for title, keys in F.BIBLIOGRAPHY_SLIDES:                # two slides, each in two balanced columns (KB §69.173)
+    s = new(prs, title, "Sources")
+    refs = bibliography(keys)
+    size = [len(a) + len(b) + 60 for a, b in refs]  # an entry's height, roughly: its characters, plus a line's worth
+    half = min(range(1, len(refs)), key=lambda k: abs(sum(size[:k]) - sum(size[k:])))   # columns of equal length
+    gap = 24 * PT
+    cw = (CONTENT_W - gap) // 2
+    for c, col in enumerate((refs[:half], refs[half:])):
+        tf = textbox(s, MARGIN + c * (cw + gap), BODY_Y - 4 * PT, cw, BOTTOM - BODY_Y + 4 * PT)
+        for i, (lead, rest) in enumerate(col):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            no_bullet(p)
+            p.space_before = Emu(0 if i == 0 else 4 * PT)
+            style(p.add_run(), 10.5, bold=True, color=SKY).text = lead + ".  "
+            style(p.add_run(), 10.5, color=INK).text = rest
+    notes(s, "The works behind the slides, %d of them over two slides, drawn from the paper's references.bib; the "
+             "paper cites more (KB §69.161, §69.173)." % total)
+
+# ------------------------------------------------------------ the appendix: backup slides for questions (KB §69.168)
+divider(prs, None, "Backup slides", "Shown only if asked: the detail behind the talk", night=True, kick="Appendix")
+s = new(prs, "Backup slides: contents", "Appendix")
+first = len(prs.slides._sldIdLst) + 1          # the number the first backup slide will get
+half = (len(F.APPENDIX) + 1) // 2
+gap = 24 * PT
+cw = (CONTENT_W - gap) // 2
+for c, col in enumerate((F.APPENDIX[:half], F.APPENDIX[half:])):
+    tf = textbox(s, MARGIN + c * (cw + gap), BODY_Y, cw, BOTTOM - BODY_Y)
+    for i, f in enumerate(col):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        no_bullet(p)
+        p.space_before = Emu(0 if i == 0 else 6 * PT)
+        style(p.add_run(), 16, bold=True, color=SKY).text = "%d   " % (first + c * half + i)
+        style(p.add_run(), 16, color=INK).text = f["title"]
+speak(s, "Backup slides: contents")
+for f in F.APPENDIX:
+    s = figure_slide(prs, dict(f, group="Appendix"))
+    notes(s, "Backup slide, for questions. " + " ".join(p.rstrip(".") + "." for p in f["points"])
+          + "\n\nSources: the project's knowledge base (PROJECT-KNOWLEDGE.md) " + f["source"] + ".")
+
 footer(prs, F.DECK_TITLE + "  ·  Final presentation", set(no_footer))
+# Abbreviations, on the slide where each is first shown: in the footer band, right of the deck's name (KB §69.174)
+from mars_theme import FOOT_Y                 # the footer line
+ABBR_X = MARGIN + 190 * PT
+by_id = {sl.slide_id: sl for sl in prs.slides}
+placed = set()
+for sid, key in SCRIPT:
+    if key in F.ABBREVIATIONS and key not in placed:
+        line(by_id[sid], ABBR_X, FOOT_Y - 3 * PT, W - MARGIN - 50 * PT - ABBR_X, 22 * PT, F.ABBREVIATIONS[key], 8.5,
+             color=MUTED)
+        placed.add(key)
+assert placed == set(F.ABBREVIATIONS), "abbreviations for no slide: %s" % (set(F.ABBREVIATIONS) - placed)
 silent = [i for i, sl in enumerate(prs.slides, 1) if not sl.notes_slide.notes_text_frame.text.strip()]
 assert not silent, "slides without a speaker note: %s" % silent
+unused = sorted(set(F.NOTES) - SPOKEN)
+assert not unused, "speaker notes in final.NOTES that no slide uses: %s" % unused
 
 cp = prs.core_properties                      # python-pptx's defaults name its own author (KB §69.9)
 cp.author = cp.last_modified_by = F.AUTHOR
 cp.title, cp.subject, cp.comments, cp.keywords = F.TITLE, "Final presentation", "", ""
 cp.revision = 1
 prs.save(OUT)
+
+
+def write_script(path):
+    """The talk as a rehearsal script (KB §69.170): every spoken slide's note, numbered as in the deck, grouped by
+    part, with each part's length at 140 words a minute. Written beside the deck from the same NOTES, so the two
+    cannot disagree; the backup slides are left out."""
+    number = {sl.slide_id: i for i, sl in enumerate(prs.slides, 1)}
+    parts, cur = [], ["Opening", []]
+    for sid, key in SCRIPT:
+        if key == "Part: Backup slides":       # the appendix: not part of the talk
+            break
+        if key.startswith("Part: "):
+            parts.append(cur)
+            cur = [key[6:], []]
+        cur[1].append((number[sid], key, F.NOTES[key]))
+    parts.append(cur)
+    words = lambda items: sum(len(t.split()) for _, _, t in items)
+    total = sum(words(p[1]) for p in parts)
+    out = ["# %s: the talk, slide by slide" % F.DECK_TITLE, "",
+           "Speaker notes for the final presentation of %s, %s. Written by `build/build_final_deck.py` from "
+           "`build/final.py` each time the deck is built; edit `final.py`, not this file. About %d words, %.0f minutes "
+           "spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are "
+           "not included." % (F.TALK_DATE, F.COURSE_NAME, total, total / 140.0), "",
+           "| Part | Slides | Minutes spoken |", "|---|---|---|"]
+    for name, items in parts:
+        out.append("| %s | %d–%d | %.1f |" % (name, items[0][0], items[-1][0], words(items) / 140.0))
+    for name, items in parts:
+        out += ["", "## " + name]
+        for n, key, text in items:
+            title = key[6:] if key.startswith("Part: ") else ("Title" if key == "title" else key)
+            out += ["", "**%d. %s**" % (n, title), "", text]
+    open(path, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+    print("wrote", path)
+
+
+write_script(os.path.splitext(OUT)[0] + " - Speaker Notes.md")
 print("wrote", OUT, "-", len(prs.slides._sldIdLst), "slides")
