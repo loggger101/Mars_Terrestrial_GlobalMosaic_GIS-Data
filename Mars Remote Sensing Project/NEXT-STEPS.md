@@ -40,15 +40,15 @@ of this section, with each run's dated account, is in the history; condensed 202
   checked by `verify_interim.py` (§69.145–§69.151); the release `data-2026-11-12` (§69.130) with
   `derivatives-2026-11-11` and `derivatives-2026-10-06`; the README written as finished work (D43, §69.130); the Pro
   project holds 63 maps and 32 layouts (§69.150). The interim went in on 5 Nov and was presented on 10 Nov.
-- **The machines:** the clone is ahead of the drive. The corrections after the freeze (§69.160–§69.179, commits
-  after `adad8fd`) were made on the laptop with the drive not mounted, so they are in the clone only; `github_sync.py`
-  refuses a drive-to-clone sync until the drive takes them (§69.20, row 1 below). Nothing is running on the desktop.
+- **The machines:** the drive and the clone agree (2026-11-29, §69.180). The corrections after the freeze
+  (§69.160–§69.179, made on the laptop) were copied onto the drive with `github_sync.py --to-drive adad8fd`; a plain
+  sync would copy and remove nothing. Nothing is running on the desktop.
 
 **Left, in order:**
 
 | # | what | who | when |
 |---|---|---|---|
-| 1 | The drive takes the clone's corrections (the freeze of 22 Nov holds: no new runs; any change is a correction, recorded in the KB with its reason). On the desktop: `python "<clone>\Mars Remote Sensing Project\build\github_sync.py" --drive F:\ --to-drive adad8fd --dry-run`, read it, then without `--dry-run` | agent | next desktop session, before 8 Dec |
+| 1 | Done 11-29 (§69.180): the drive took the clone's corrections. The freeze of 22 Nov holds: no new runs; any change is a correction, recorded in the KB with its reason, and made on the drive or copied onto it the same way | agent | done |
 | 2 | The final: the paper's PDF and the deck as committed (the deck finalised 11-29 with a PDF copy and speaker notes, KB §69.175); a last read of both against the KB if anything changed | author presents | **8 Dec** |
 | 3 | Closing the project (§13.1 P12, D27): tag `final-2026-12-08` and a final release, `CITATION.cff` completed (no ORCID), this plan closed with a header saying so, the memory and this section retired | agent | 9–12 Dec |
 
