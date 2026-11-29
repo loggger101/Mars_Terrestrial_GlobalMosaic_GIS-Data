@@ -24,3 +24,7 @@ Two interpreters are used:
 | `final_img/`, `interim_img/`, `pres1_img/` | the figures of the final, the interim and Presentation 1, each listed in [`docs/figures.md`](../../docs/figures.md) with the script that draws it |
 
 The grid every ±60° product shares is defined once, in [`grid60.py`](grid60.py).
+
+[`v2_drafts.tex`](v2_drafts.tex) is working material, not part of the paper: paragraphs drafted for the seven-class
+results before their numbers existed, with placeholders for them. The blocks that were used are in the paper with
+their numbers; the file is kept as the record of how the paper was written (KB §69.18, §69.58).

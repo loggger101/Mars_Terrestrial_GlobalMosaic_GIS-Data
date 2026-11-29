@@ -10,6 +10,23 @@ An ArcGIS Pro project that co-registers Viking visible colour, THEMIS day and ni
 
 The analysis extent is **±60° latitude** (86.6% of the surface), set by the coverage of the THEMIS night mosaic. The detail work is done in two type areas: **Ius Chasma**, western Valles Marineris (271–286°E, 6–13°S), carved by water and collapse, and **Athabasca Valles** (150–162°E, 4–14°N), on flood lava. Layout 10 shows where they are; 01, 02 and 15 show each one in the inputs ([layouts](#layouts)).
 
+**On this page:** [Where to start](#where-to-start) · [What was found](#what-was-asked-and-what-was-found) · [How it works](#how-it-works) · [Status](#status) · [Results](#results) · [Layouts](#layouts) · [Source data](#source-data) · [Using the data](#using-the-data) · [What is in this repository](#what-is-in-this-repository) · [Backup and restore](#backup-and-restore) · [License](#license)
+
+## Where to start
+
+The final paper and the final presentation are the deliverables; the rest of the repository is the data, code and record behind them.
+
+| To read | Open |
+|---|---|
+| The final paper (AASTeX, PDF) | [`mars_global_mosaic.pdf`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/paper/mars_global_mosaic.pdf); its source and figures are beside it in [`Deliverables/Final/paper/`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/paper) |
+| The original work, and what it is good for | [`docs/contributions.md`](docs/contributions.md): five original products with their uses and limits, six findings others can use, and the full inventory |
+| The final presentation | [`Mars Global Mosaic - Final Presentation.pptx`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation.pptx), with a [PDF copy](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation.pdf) and its [speaker notes](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation%20-%20Speaker%20Notes.md) |
+| The lead maps | layouts [17c](Mars%20Project/Global60/layouts/17c_unet_v3_provinces.png) (U-Net) and [04c](Mars%20Project/Global60/layouts/04c_global60_landforms_v3.png) (SVM); all 32 sheets are under [Layouts](#layouts) |
+| The results in brief, with their charts | [Results](#results), below |
+| The maps and layers themselves | [Using the data](#using-the-data); ArcGIS Pro is not needed |
+| How any number was reached | the [knowledge base](Mars%20Remote%20Sensing%20Project/PROJECT-KNOWLEDGE.md), by section number (the paper's source cites one beside every number) |
+| The earlier deliverables | the interim report and presentation in [`Deliverables/`](Mars%20Remote%20Sensing%20Project/Deliverables); the prospectus and Presentation 1 in [`Earlier deliverables/`](Mars%20Remote%20Sensing%20Project/Earlier%20deliverables) |
+
 This repository is the project page and an off-drive backup of the project. The working copy lives on an external drive (about 430 GB with all derived rasters, measured 2026-10-22). The tree holds everything small: the scripts, the knowledge base, the ArcGIS project file, the hand-drawn training labels and every vector layer, the layouts, the logs and the deliverables. The rasters go in three [releases](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases).
 
 **Contents:** [original work](docs/contributions.md) (what exists only here, what each piece is good for, and the findings others can use) · [knowledge base](Mars%20Remote%20Sensing%20Project/PROJECT-KNOWLEDGE.md) (the full record, every number tagged verified or open) · [rasters](docs/rasters.md) and [vector layers](exports/README.md) (what each one is) · [figures](docs/figures.md) (every map sheet and chart, with the script that makes it) · [build scripts](docs/scripts.md) (all 274, by purpose) · [software environment](docs/environment.md) (each machine's versions, read from the machine) · [backup and restore](docs/backup.md)
@@ -35,20 +52,9 @@ The prospectus asked whether a co-registered visible and thermal-infrared mosaic
 6. **Seven classes need a network that sees surroundings.** On a third, rule-made label set a U-Net scores 87.6% on 237 held-out polygons, 86.6% and 85.4% on two other draws of held-out blocks, and 49.6% on a probability sample; the support vector machine, held to one pixel's seven bands, scores 39.1%. Retrained against its extra volcanic edifice, the U-Net keeps its score and maps less than half the edifice, but shifts other classes and misses one prediction, so the lead map is unchanged ([Deep learning](#deep-learning-x5)).
 7. **Lava flows are not separable in these bands.** No band separates the geologic map's lava contacts or the traced margins at Athabasca Valles much better than chance, so lava flows are taken from the USGS geologic map. Three of the prospectus' four hypotheses are not supported; the fourth, that image gradients find the large named craters, is: they find 104 of 109, largely through the topography the images carry ([hypotheses](#the-prospectus-hypotheses-and-questions-t4t7-q1q6)).
 
-## Where to start
+## Status
 
-| To read | Open |
-|---|---|
-| The final paper (AASTeX, PDF) | [`mars_global_mosaic.pdf`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/paper/mars_global_mosaic.pdf); its source and figures are beside it in [`Deliverables/Final/paper/`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/paper) |
-| The original work, and what it is good for | [`docs/contributions.md`](docs/contributions.md): five original products with their uses and limits, six findings others can use, and the full inventory |
-| The final presentation | [`Mars Global Mosaic - Final Presentation.pptx`](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation.pptx), with a [PDF copy](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation.pdf) and its [speaker notes](Mars%20Remote%20Sensing%20Project/Deliverables/Final/Mars%20Global%20Mosaic%20-%20Final%20Presentation%20-%20Speaker%20Notes.md) |
-| The lead maps | layouts [17c](Mars%20Project/Global60/layouts/17c_unet_v3_provinces.png) (U-Net) and [04c](Mars%20Project/Global60/layouts/04c_global60_landforms_v3.png) (SVM); all 32 sheets are under [Layouts](#layouts) |
-| The results in brief, with their charts | [Results](#results), below |
-| The maps and layers themselves | [Using the data](#using-the-data); ArcGIS Pro is not needed |
-| How any number was reached | the [knowledge base](Mars%20Remote%20Sensing%20Project/PROJECT-KNOWLEDGE.md), by section number (the paper's source cites one beside every number) |
-| The earlier deliverables | the interim report and presentation in [`Deliverables/`](Mars%20Remote%20Sensing%20Project/Deliverables); the prospectus and Presentation 1 in [`Earlier deliverables/`](Mars%20Remote%20Sensing%20Project/Earlier%20deliverables) |
-
-**The work is finished.** The maps and data are final as of 12 November 2026, the paper as of 17 November, when six layouts and the map of where the thermal bands change the classification were added, and the deck as of 29 November, for the final due **8 December 2026**; no run is in progress, and every result is in the paper, the deck and the knowledge base.
+**The work is finished.** The maps and data are final as of 12 November 2026, the paper as of 17 November, when six layouts and the map of where the thermal bands change the classification were added (its keywords and title-page header were corrected on 23 and 29 November, no result changing), and the deck as of 29 November, for the final due **8 December 2026**; no run is in progress, and every result is in the paper, the deck and the knowledge base.
 
 | Part of the project | State |
 |---|---|

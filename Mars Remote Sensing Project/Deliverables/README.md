@@ -12,9 +12,8 @@ Presentation 1 are in [`../Earlier deliverables/`](../Earlier%20deliverables).
 | Interim report | [`Mars Mosaic - Interim Report.pdf`](Mars%20Mosaic%20-%20Interim%20Report.pdf) and [`.docx`](Mars%20Mosaic%20-%20Interim%20Report.docx) | submitted 5 Nov 2026 |
 | Interim presentation | [`Mars Global Mosaic - Interim Presentation.pptx`](Mars%20Global%20Mosaic%20-%20Interim%20Presentation.pptx) | presented 10 Nov 2026 |
 
-`2 Interim Presentation Template.pptx` is the course's template the interim deck follows.
-`Final/paper/v2_drafts.tex` holds paragraphs drafted for the paper and kept for the record; it is
-not part of the paper.
+`2 Interim Presentation Template.pptx` is the course's template the interim deck follows; it is
+not a deliverable, and stays here because the interim deck's build scripts read it from this folder.
 
 Each file is built by a script in [`../build/`](../build), never edited by hand: the paper by
 `build_final_paper.py`, the final deck by `build_final_deck.py` from `final.py`, the interim

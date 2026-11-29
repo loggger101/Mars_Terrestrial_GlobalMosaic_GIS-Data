@@ -1,5 +1,10 @@
 # Mars Global Mosaic — next steps
 
+> **For a reader:** this is the project's working plan, written to its own working sessions, not a deliverable.
+> The work is finished: the results are in the [final paper](Deliverables/Final/paper/mars_global_mosaic.pdf), the
+> [final presentation](Deliverables/Final) and on the [project page](../README.md). "Resume here", below, is the
+> state now; the numbered sections after it are the history of how the project was planned, kept as written.
+
 The plan. `PROJECT-KNOWLEDGE.md` ("KB", § numbers point into it) is the record and the authority on what
 is true; when the two disagree, the KB wins and this file is fixed. Done work is recorded there and
 **removed** from here, not struck through; sections 1–10 keep their numbers (scripts and the KB cite them). The
@@ -35,7 +40,7 @@ of this section, with each run's dated account, is in the history; condensed 202
   checked by `verify_interim.py` (§69.145–§69.151); the release `data-2026-11-12` (§69.130) with
   `derivatives-2026-11-11` and `derivatives-2026-10-06`; the README written as finished work (D43, §69.130); the Pro
   project holds 63 maps and 32 layouts (§69.150). The interim went in on 5 Nov and was presented on 10 Nov.
-- **The machines:** the clone is ahead of the drive. The corrections after the freeze (§69.160–§69.176, commits
+- **The machines:** the clone is ahead of the drive. The corrections after the freeze (§69.160–§69.177, commits
   after `adad8fd`) were made on the laptop with the drive not mounted, so they are in the clone only; `github_sync.py`
   refuses a drive-to-clone sync until the drive takes them (§69.20, row 1 below). Nothing is running on the desktop.
 
@@ -485,7 +490,7 @@ brainstorm was dropped. Done 11-01 on the laptop and removed from the table (KB 
 The abstract, the limits on the labels and the candidates, the channel reference and the two citations were brought
 current on 2026-10-27 (KB §69.18). **Applied early, 2026-11-02 (KB §69.58):** the blocks no answer can change,
 `v2_drafts.tex` 8 (W11), 9 (W3), 10 (A1, A7), 11 (A3 (b), A8) and 14 (W4's three figures), and "Viking colour" (W5)
-in the paper and the final deck. Left for the freeze, each drafted in `Deliverables\Final\paper\v2_drafts.tex`:
+in the paper and the final deck. Left for the freeze, each drafted in `v2_drafts.tex` (in `Deliverables\Final\paper\` until 11-29, now `build\`, KB §69.177):
 
 | where | today | true since |
 |---|---|---|
