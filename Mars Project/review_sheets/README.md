@@ -3,7 +3,9 @@
 > **Closed 2026-11-10** (the author's decision; KB §69.105, §69.152). The review stopped at 3,791 of 9,287
 > candidates; 202 channels, 381 crater rims and 86 lava margins were accepted into the three landform layers
 > ([layer catalogue](../../exports/README.md)). The guide below is kept as the review used it, with the answer files
-> beside it; nothing in it is still to be answered.
+> beside it; nothing in it is still to be answered. The sheets themselves (about 120 MB of PNG) stay on the project
+> drive and are redrawn by `build\make_review_chips.py`; only the guides and answer files are kept here, and the
+> agent's R1 answers are in [`build/logs/r1/`](../../Mars%20Remote%20Sensing%20Project/build/logs/r1).
 
 Each PNG shows six candidates, one per row, as four panels over the same square:
 

@@ -40,7 +40,7 @@ of this section, with each run's dated account, is in the history; condensed 202
   checked by `verify_interim.py` (§69.145–§69.151); the release `data-2026-11-12` (§69.130) with
   `derivatives-2026-11-11` and `derivatives-2026-10-06`; the README written as finished work (D43, §69.130); the Pro
   project holds 63 maps and 32 layouts (§69.150). The interim went in on 5 Nov and was presented on 10 Nov.
-- **The machines:** the clone is ahead of the drive. The corrections after the freeze (§69.160–§69.178, commits
+- **The machines:** the clone is ahead of the drive. The corrections after the freeze (§69.160–§69.179, commits
   after `adad8fd`) were made on the laptop with the drive not mounted, so they are in the clone only; `github_sync.py`
   refuses a drive-to-clone sync until the drive takes them (§69.20, row 1 below). Nothing is running on the desktop.
 

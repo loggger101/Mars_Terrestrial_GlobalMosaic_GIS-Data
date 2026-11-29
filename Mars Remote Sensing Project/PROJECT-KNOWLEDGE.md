@@ -2,7 +2,7 @@
 
 **Owner:** Logan M Edwards · OCN 4704 Remote Sensing · Fall 2026 · Florida Tech
 **File:** `<drive>\Mars Remote Sensing Project\PROJECT-KNOWLEDGE.md` (`Z:` on the laptop, `F:` on the desktop)
-**Started:** 2026-09-18 · **Last updated:** 2026-11-29 (§69.178).
+**Started:** 2026-09-18 · **Last updated:** 2026-11-29 (§69.179).
 
 The record of what is true about this project, and the authority for every number in the plans, the
 layouts and the deliverables. How to work is `HANDOFF-DESKTOP.md`; what to do next is `NEXT-STEPS.md`.
@@ -8793,3 +8793,13 @@ At the author's "continue to analyze and finalize it" (11-29), after §69.177.
 - **Two deliverables could not be opened on GitHub without Office:** the interim presentation was only a `.pptx` and the prospectus only a `.docx`, which GitHub does not show; the paper, the final deck, the interim report and Presentation 1 already had PDFs. Exported, each from its file as handed in and opened read-only, through the project's own `build\render_pdf.ps1` (PowerPoint) and `build\render_doc.ps1` (Word): `Deliverables\Mars Global Mosaic - Interim Presentation.pdf`, 32 pages for the deck's 32 slides, and `Earlier deliverables\Mars Mosaic - Project Prospectus.pdf`, 8 pages; both read on contact sheets, and the `.pptx` and `.docx` unchanged (git). Listed in `docs/figures.md` (check_repo requires every PDF there, and failed until they were), `Deliverables\README.md`, `Earlier deliverables\README.md`, and the project page, whose "Where to start" row now links all four earlier deliverables as PDFs.
 - `docs/figures.md`'s line for the paper names §69.177's header correction too.
 - **Clone only**, as §69.160–§69.177: `github_sync.py --to-drive adad8fd` copies the two new PDFs to the drive.
+
+### 69.179 The PDFs carry their own title and author; the closed review pages say where the sheets are — 2026-11-29, laptop **[V]**
+
+At the author's "continue to analyze and finalize the repo" (11-29), after §69.178.
+
+- **The paper's PDF had no title or author of its own** (`pdfinfo`: Title, Author and Subject empty), so a viewer or a browser tab showed only the file name. `mars_global_mosaic.tex` now sets them with `\hypersetup` after `\journalinfo`: the paper's title, "Logan M Edwards", "Final report, OCN 4704 Remote Sensing, Fall 2026" and the ten keyword concepts of §69.160 as plain words. Rebuilt with `build_final_paper.py` (MiKTeX 25.12): 51 pages, no overfull box, no undefined reference; the three re-encoded figure copies restored from git.
+- **The prospectus PDF of §69.178 named its author "python-docx"** (the `.docx`'s core properties) and had no title. Its document information was set on the PDF copy alone (title, "Logan Edwards" as on its title page, "Project prospectus, OCN 4704 Remote Sensing, Fall 2026"); the `.docx` as handed in is unchanged. Checked: the page text is identical and all 8 pages render pixel for pixel as before. Presentation 1's PDF, the file as handed in, is left as it is.
+- **The review pages:** `Mars Project/review_sheets/README.md`'s closed note now says the sheets (about 120 MB of PNG) stay on the drive and only the guides and answer files are mirrored, with the agent's R1 answers in `build/logs/r1/`; `margins_check/README.md` opens with its own closed note and the result of §69.105 (56 `k`, 25 `p`, 4 `n`, 1 `u`; 65.9 % kept; T5 on either form, H1 not supported).
+- Also read for this pass, nothing to change: `CITATION.cff`, the two folder READMEs and their counts (274 build scripts, 14 model folders), `docs/` and `exports/README.md`, the release tags they name (all nine exist), the repository's description and topics, and the CI runs (all green).
+- **Clone only**, as §69.160–§69.178: `github_sync.py --to-drive adad8fd` copies the rebuilt paper, its `.tex`, the prospectus PDF and the two review READMEs to the drive.

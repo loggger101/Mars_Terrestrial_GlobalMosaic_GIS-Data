@@ -1,5 +1,11 @@
 # The traced lava margins, checked without Pro (D33; KB §69.52, §69.104)
 
+> **Closed 2026-11-10** (KB §69.105). The agent answered the 29 sheets itself, as a blind second reading of its own
+> lines, not an independent check ([`answers_agent.txt`](answers_agent.txt)): 56 kept, 25 partly, 4 no margin,
+> 1 unsure, so 65.9 % of the 85 decided were kept. T5 on the kept margins: H1 not supported on either form
+> (day IR minus Viking red +3.3 and +4.6 points, both intervals including 0). The guide below is kept as written;
+> the sheets stay on the project drive.
+
 The agent traced 86 lava-flow margins at Athabasca Valles on CTX (1,476 km, all 126 plates, KB §69.52), and T5 ran on
 them (H1 not supported: day IR minus Viking red +4.9 pt, interval −2.7 to +13.1). A self-check is not a check, so the
 author checks them (D33, 11-03). Pro works as before (`Landform_LavaFlowMargins`, MappedBy "agent CTX (KB 69.52)");
