@@ -27,13 +27,12 @@ STATUS_DATE = "12 November 2026"                              # the content's cu
 TALK_DATE = "8 December 2026"                                  # the final's date (NEXT-STEPS.md)
 FREEZE_DATE = "22 November 2026"
 
-QUESTION = (
-    "Athabasca Valles was read as a water-carved outflow channel for decades, then reinterpreted as flood lava. "
+QUESTION = (   # the question alone: Athabasca's history is slide 4's timeline since KB §69.197
     "Can a co-registered visible and thermal-infrared mosaic tell lava, water and impact landforms apart, "
     "and how far does the thermal infrared carry the answer?")                               # §14.4
 
 GOALS = [   # (head, one line): one card each, the head large (KB §14.4; shortened 12-01, KB §69.185)
-    ("One grid", "Viking colour, THEMIS day and night IR and HRSC/MOLA topography over ±60° (86.6% of Mars)"),
+    ("One grid", "Viking colour, THEMIS day and night IR and HRSC/MOLA topography over ±60°"),
     ("Three landforms", "Lava flows, fluvial channels and impact craters, mapped from that grid"),
     ("One test", "Does thermal infrared separate surfaces that visible light cannot?"),
     ("Honest scores", "Every product against something it never saw: held-out labels, Robbins craters, the geologic "
@@ -65,15 +64,22 @@ HYPOTHESES = [   # (id, claim, verdict, KB)
      "Faintly: AUC 0.545 for the composite against 0.531–0.538 for single bands, +0.007 resolved", "§69.132"),
 ]
 
-VERDICTS = {   # id -> (kind, the verdict in a word or two, the evidence in one line): the verdict board (KB §69.185)
-    "H1": ("no", "Not supported", "Day IR 19.7%, Viking red 14.8%, chance 10%; the difference's interval includes 0"),
-    "H2": ("no", "Not supported", "Rilles steeper by median (8.70 against 5.45 m/km), unresolved in all nine settings; "
-                                  "thermal d −0.49"),
-    "H3": ("no", "Not supported", "The composites are the least reproducible inputs: ARI 0.40 against 0.61–0.89"),
-    "H4": ("yes", "Supported", "104 of 109 rims found (chance 4.7%), largely through topography"),
-    "T1": ("part", "A little", "+1.3 to +1.97 points overall, every interval above 0; none by balanced accuracy"),
-    "T3": ("part", "Weakly", "|r| ≈ 0.1, only within 15° blocks; Viking colour carries the regional signal (r −0.36)"),
-    "Q6": ("part", "Faintly", "AUC 0.545 for the composite against 0.531–0.538 for single bands"),
+VERDICTS = {   # id -> (kind, the verdict in a word or two, the evidence): the verdict board (KB §69.185). The evidence is
+    # drawn since KB §69.198 (a sentence until then): (bars, chance mark or None, a short note); a bar is (label, value,
+    # scale top, value as shown[, low end of a range]), the first bar the one that decides
+    "H1": ("no", "Not supported", ([("day IR", 19.7, 30, "19.7%"), ("Viking red", 14.8, 30, "14.8%")], 10,
+                                   "chance 10%; gap not resolved")),
+    "H2": ("no", "Not supported", ([("volcanic rilles", 8.70, 12, "8.70 m/km"),
+                                    ("fluvial channels", 5.45, 12, "5.45 m/km")], None, "unresolved in all nine settings")),
+    "H3": ("no", "Not supported", ([("4-band composite", 0.40, 1, "ARI 0.40"),
+                                    ("single inputs", 0.89, 1, "0.61–0.89", 0.61)], None, "the least reproducible input")),
+    "H4": ("yes", "Supported", ([("rims found", 95.4, 100, "104 of 109")], 4.7, "chance 4.7%; largely topography")),
+    "T1": ("part", "A little", ([("overall", 1.97, 3, "+1.3 to +1.97", 1.3), ("balanced", 0, 3, "none")], None,
+                                "points; every interval above 0")),
+    "T3": ("part", "Weakly", ([("night IR", 0.1, 1, "|r| ≈ 0.1"), ("Viking colour", 0.36, 1, "r −0.36")], None,
+                              "only inside 15° blocks")),
+    "Q6": ("part", "Faintly", ([("composite", 0.545, 1, "AUC 0.545"), ("single bands", 0.538, 1, "0.531–0.538", 0.531)],
+                               0.5, "chance 0.5")),
 }
 
 LAYERS = [   # the five layers drawn (KB §3, §18.3, §20, §24.1; a picture since KB §69.185):
@@ -143,8 +149,23 @@ FIGURES = [
          source="§14.4, §42, §63"),
     dict(section=("Building the mosaic", "Four datasets, three coordinate frames, one grid"),
          title="What was built: from four sources to the results",
-         images=[("file", r"final_img\pipeline.png")], map_h=390,
-         points=[],                          # the diagram says it; its bullets went to the notes (KB §69.185)
+         # drawn as a data flow of 8 boxes in the deck's colours (pipeline.png, white, 15 boxes, until KB §69.196):
+         # each box (name, lines); the results' numbers left it, as later slides show them
+         special="pipeline",
+         pipeline=dict(
+             sources=("4 mosaics", ["Viking MDIM 2.1 colour", "THEMIS day IR", "THEMIS night IR", "HRSC/MOLA DEM",
+                                    "in 3 coordinate frames"]),
+             grid=("One grid", ["grid60.py, taken from the THEMIS night mosaic", "100 m and 200 m cells"]),
+             rows=[dict(product=("7-band stack", ["Viking RGB, day and night IR, slope and relief"]),
+                        via="SVM, U-Net + labels", part="PART 04",
+                        result=("Landform maps", ["four and seven classes, scored on held-out blocks"])),
+                   dict(product=("Thermal pair", ["day and night IR, and their contrast index"]),
+                        via="against references", part="PARTS 02 AND 05",
+                        result=("The thermal verdicts", ["T1, T3, H1 and H2, on the verdict board"])),
+                   dict(product=("Machine candidates", ["channels, crater rims and closed basins"]),
+                        via="reviewed on CTX", part="PARTS 03 AND 06",
+                        result=("Review layers", ["accepted on review at Ius Chasma and Athabasca"]))]),
+         points=[],
          source="§28, §31.2, §38, §69.150, §69.152, §69.155"),
     dict(special="bands"),
     dict(special="correlation"),
@@ -365,27 +386,22 @@ ORIGINAL_WORK = [   # the five original products as a catalogue, one tile each (
     dict(product="Co-registered ±60° stack", hero="4 sources, 1 grid",
          thumb=(LAYOUTS + "23_terrain_bands.png", (250, 262, 640, 490)),
          user="Mars landform mappers",
-         limit="THEMIS bands: contrast, not inertia",
          where="release derivatives-2026-11-11", kb="§16, §18, §28"),
     dict(product="Landform training labels", hero="11,921 polygons",
          thumb=(r"final_img\dark\20_labels_v3.png", (20, 650, 1000, 1110)),
          user="Classifier builders and evaluators",
-         limit="Terrain classes, not material",
          where="repository, exports/", kb="§69.8, §69.56, §69.150"),
     dict(product="Scored crater and drainage candidates", hero="465,354 depressions",
-         thumb=(r"final_img\dark\11_global60_depressions__map.png", (300, 40, 1100, 530)),
+         thumb=(r"final_img\dark\11_global60_depressions__map.png", (300, 49, 1100, 529)),   # inside the map frame (§69.197)
          user="Crater-detection researchers",
-         limit="Prompts, not inventories, below ~5 km",
          where="release data-2026-11-12", kb="§53.4, §53.6, §69.50"),
     dict(product="Athabasca and Ius review layers", hero="86 lava margins, 1,476 km",
          thumb=(r"final_img\dark\14_validation.png", (60, 60, 900, 590)),
          user="Athabasca and Elysium geologists",
-         limit="No analyst has checked them",
          where="repository, exports/", kb="§69.52, §69.105, §69.152"),
     dict(product="Trained models and the scripts", hero="14 models, 274 scripts",
-         thumb=(r"final_img\dark\17c_unet_v3_provinces__map.png", (400, 40, 1200, 580)),
+         thumb=(r"final_img\dark\17c_unet_v3_provinces__map.png", (400, 48, 1200, 540)),   # inside the map frame (§69.197)
          user="Teachers, students, anyone rebuilding",
-         limit="The lead U-Net: 49.6% on random points",
          where="release data-2026-11-12; build/", kb="§54, §69.81, §69.130"),
 ]
 
@@ -516,51 +532,50 @@ APPENDIX = [   # backup slides after the bibliography: the slides cut from the t
     {'title': 'What lifted the U-Net: the retrainings set out first', 'images': [('file', 'final_img\\extra_runs.png')], 'side_h': 370, 'tile_cols': 1, 'tiles': [('84.7%', 'balanced, both changes; 78.1% and 77.6% alone, 56.9% neither'), ('89.3%', 'added polygons alone, by accuracy; hills −37.4, lava tube −38.6'), ('86.8%', 'trained again: score within a point, edifice 8.7% against 16.3%'), ('88.5%', 'squares on the extra edifice: edifice 6.7% against 15.4%; Crater halved')], 'points': [], 'source': '§69.86, §69.88, §69.91, §69.93, §69.106, §69.125, §69.126'},
 ]
 
-LIMITS = [   # (number, head, text); the (§…) go to the speaker notes. Eight became six on 12-01 (KB §69.185)
-    ("|r| ≈ 0.1", "The thermal mosaics are uncalibrated",
-     "8-bit and stretched region by region: contrast, not inertia; against TES |r| ≈ 0.1 inside 15° blocks "
-     "(§24, §43.1, §56, §69.18)."),
-    ("71.1%", "The classes are terrain classes",
-     "Slope and relief alone give 71.1% of the four-class map its class; 'lava tube' marks volcano flanks "
-     "(§40.1, §43.2, §69.133, §69.149)."),
-    ("31.9%", "Seven classes cost the original four",
-     "Both seven-class maps lose on the original four; the SVM draws fluvial channel over 31.9% of ±60° "
-     "(§68.2, §69.24, §69.81)."),
-    ("< 5 km", "DEM candidates are prompts",
-     "Below ~5 km most closed depressions are not craters; routed channels follow the DEM, not the valleys "
-     "(§26.3, §53.4, §54.4, §69.50)."),
-    ("3,791 of 9,287", "The review is partial",
-     "3,791 of 9,287 candidates reviewed; no analyst has checked the 86 traced lava margins "
-     "(§69.33, §69.52, §69.55, §69.105)."),
-    ("87.6 → 49.6", "The scores are optimistic",
-     "The held-out blocks were used three times, and polygons sit where a class is clear: 87.6% on polygons, 49.6% "
-     "on random points (§66.5, §69.49, §69.53, §69.55, §69.82)."),
+LIMITS = [   # (head, bars, one line); a bar is (label, value, scale top, value as shown); the (§…) go to the speaker
+    # notes. Eight became six on 12-01 (KB §69.185); each drawn with its bars since KB §69.197, its longer text in
+    # the paper
+    ("The thermal mosaics are uncalibrated", [("against TES inertia", 0.1, 1, "|r| ≈ 0.1")],
+     "8-bit and stretched region by region: contrast, not inertia (§24, §43.1, §56, §69.18)"),
+    ("The classes are terrain classes", [("slope and relief alone", 71.1, 100, "71.1%")],
+     "of the four-class map's classes; 'lava tube' marks volcano flanks (§40.1, §43.2, §69.133, §69.149)"),
+    ("Seven classes cost the original four", [("SVM fluvial channel", 31.9, 100, "31.9%")],
+     "of ±60°; both seven-class maps lose on the original four (§68.2, §69.24, §69.81)"),
+    ("DEM candidates are prompts", [("precision ≥ 1 km", 15.3, 100, "15.3%"), ("precision ≥ 5 km", 63.2, 100, "63.2%")],
+     "below ~5 km most closed depressions are not craters (§26.3, §53.4, §54.4, §69.50)"),
+    ("The review is partial", [("reviewed of 9,287", 3791, 9287, "3,791")],
+     "candidates; no analyst has checked the 86 traced lava margins (§69.33, §69.52, §69.55, §69.105)"),
+    ("The scores are optimistic", [("on polygons", 87.6, 100, "87.6%"), ("on random points", 49.6, 100, "49.6%")],
+     "blocks used three times; polygons sit where a class is clear (§66.5, §69.49, §69.53, §69.55, §69.82)"),
 ]
 
-CONCLUSION_TILES = [   # (the number, what it says): the conclusions as six tiles (KB §69.151; drawn since KB §69.185)
-    ("1 grid", "Four datasets in three coordinate frames, co-registered over ±60°"),
-    ("+1.4–2.0", "points of overall accuracy from thermal IR; none by balanced accuracy, yet 14.9% of the map "
-                 "changes class"),
-    ("63.2%", "precision for craters ≥ 5 km found as closed depressions; the missed are degraded or breached"),
-    ("89.8%", "of routed channels lie under 2°: they follow the DEM and meet the valleys no more often than chance"),
-    ("87.6% → 49.6%", "the lead U-Net on polygons, then on a probability sample"),
-    ("H1 ✗  H2 ✗", "no lava margins Viking misses; no channel origin from gradient: lava flows come from the "
-                   "geologic map"),
+CONCLUSIONS = [   # (what the question asks about, verdict kind, verdict word, what decided it): the question's answer
+    # as a scorecard in the verdict board's colours since KB §69.198 (six number tiles, KB §69.151, §69.185, until then:
+    # "1 grid" and 87.6% -> 49.6% left, as slides 6 and 35 show them)
+    ("Impact craters", "yes", "From topography",
+     "The DEM finds them: 63.2% precision above 5 km; 104 of 109 rims"),
+    ("Fluvial channels", "no", "No",
+     "Routed paths follow the DEM (89.8% under 2°); gradient does not tell their origin"),
+    ("Lava flows", "no", "No",
+     "No margins that Viking misses; the flows come from the geologic map"),
+    ("Thermal infrared", "part", "A little",
+     "+1.4–2.0 points overall, none by balanced accuracy, though 14.9% of the map changes"),
 ]
 ANSWER = ("The answer: for these 8-bit, region-stretched mosaics, no. Calibrated thermal data is the test the "
           "question deserves.")
 
-NEXT_STEPS = [   # (the limit's number, what it counts, the step that answers it); drawn limit -> step since KB §69.186
-    ("3,791 of 9,287", "candidates reviewed",
+NEXT_STEPS = [   # (the limit, as the limits slide names it; the step that answers it): drawn limit -> step since
+    # KB §69.186, the limit by name since KB §69.197 (by its number, which the limits slide shows, until then)
+    ("The review is partial",
      "Continue the candidate review at both type areas and digitize breached craters by hand"),
-    ("86", "traced lava margins, unchecked",
+    ("The lava margins are unchecked",
      "Have an analyst check the traced lava margins (H1) and map rilles at a finer scale (H2)"),
-    ("31.9%", "of ±60° drawn as fluvial channel",
+    ("Seven classes cost the original four",
      "Correct the seven-class maps: the SVM's excess fluvial channel and lost Crater, the U-Net's small edifices and "
      "lava tube"),
-    ("87.6 → 49.6", "polygons, then random points",
+    ("The scores are optimistic",
      "Relabel the probability sample with an analyst who passes its check, for unbiased accuracies and class areas"),
-    ("|r| ≈ 0.1", "the 8-bit mosaics against TES",
+    ("The thermal mosaics are uncalibrated",
      "Calibrated thermal data: THEMIS inertia across ±60° (24 tiles, about 60 GB) and photo-interpreted material labels"),
 ]
 
@@ -592,11 +607,11 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
     "Part: Building the mosaic":
         "Part one: how four datasets in three coordinate frames were put on one grid.",
     "What was built: from four sources to the results":
-        "The whole project on one slide. On the left, the four sources and their frames. One grid, taken from the "
-        "THEMIS night mosaic, carries all of them. From it come terrain derivatives, a 7-band stack, the contrast "
-        "index and automated candidates. Two classifiers are trained on three successive label sets and scored on "
-        "whole held-out blocks. On the right, the results the rest of the talk walks through. All of it is one ArcGIS"
-        " Pro project of 63 maps and 32 layouts, every product built by a script.",
+        "The whole project on one slide. On the left, the four sources in three coordinate frames. One grid, taken "
+        "from the THEMIS night mosaic, carries all of them. From it come three products, each taking its own path to "
+        "a result the talk reaches: the 7-band stack, classified with the labels into landform maps; the thermal "
+        "pair, tested against references for the verdicts; and automated candidates, reviewed on CTX into GIS "
+        "layers. All of it is one ArcGIS Pro project of 63 maps and 32 layouts, every product built by a script.",
     "Five layers: two wavelengths, three cell sizes":
         "Five layers from two parts of the spectrum. Viking records reflected sunlight: visible colour, not "
         "calibrated albedo. THEMIS day and night IR record emitted heat at 12.57 µm, as 8-bit display brightness. The"
@@ -787,11 +802,12 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "the scores are optimistic, since the held-out blocks were used three times and polygons sit where a class is"
         " clear.",
     "Conclusions":
-        "The conclusions as six numbers. One grid now holds all four datasets. Thermal adds 1.4 to 2.0 points of "
-        "overall accuracy and nothing by balanced accuracy, though it changes 14.9% of the map. Craters are recovered"
-        " above about 5 km; routed channels are the DEM's drainage paths. The lead U-Net's 87.6% on polygons falls to"
-        " 49.6% on a probability sample. H1 and H2 are not supported. So, for these mosaics, the answer is no; "
-        "calibrated thermal data is the next test.",
+        "Back to the question: can the mosaic tell the three landforms apart? Impact craters, yes, and from "
+        "topography: the DEM finds them above about 5 km. Fluvial channels, no: routed paths are the DEM's drainage, "
+        "and gradient does not tell a channel's origin. Lava flows, no: the infrared shows no margins Viking misses, "
+        "so the flows come from the geologic map. And the thermal infrared helps a little, 1.4 to 2.0 points of "
+        "overall accuracy and nothing by balanced accuracy, though it changes 14.9% of the map. So, for these "
+        "mosaics, the answer is no; calibrated thermal data is the next test.",
     "What next":
         "Five next steps, each under the limit it answers, the first two cheapest: continue the review, and have an "
         "analyst check the traced margins "
@@ -836,6 +852,6 @@ ABBREVIATIONS = {   # slide title -> the abbreviations first shown on it, set in
     "Seven classes and a third label set":
         "Macro F1: the mean over classes of F1, the harmonic mean of producer's and user's accuracy",
     "The hypotheses and tests: the verdicts":
-        "ARI: adjusted Rand index, agreement of two clusterings (0 chance, 1 identical) · d: effect size in standard "
-        "deviations",
+        "ARI: adjusted Rand index, agreement of two clusterings (0 chance, 1 identical) · AUC: area under the ROC "
+        "curve; 0.5 is chance",
 }

@@ -1,6 +1,6 @@
 # Mars Global Mosaic: the talk, slide by slide
 
-Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sensing, Fall 2026. Written by `build/build_final_deck.py` from `build/final.py` each time the deck is built; edit `final.py`, not this file. About 2966 words, 21 minutes spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are not included.
+Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sensing, Fall 2026. Written by `build/build_final_deck.py` from `build/final.py` each time the deck is built; edit `final.py`, not this file. About 2991 words, 21 minutes spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are not included.
 
 | Part | Slides | Minutes spoken |
 |---|---|---|
@@ -9,7 +9,7 @@ Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sen
 | The thermal pair | 11–14 | 1.3 |
 | Landforms | 15–20 | 2.5 |
 | Classification | 21–31 | 4.6 |
-| The answer | 32–36 | 1.9 |
+| The answer | 32–36 | 2.0 |
 | What the project leaves | 37–50 | 6.5 |
 
 ## Opening
@@ -38,7 +38,7 @@ Part one: how four datasets in three coordinate frames were put on one grid.
 
 **6. What was built: from four sources to the results**
 
-The whole project on one slide. On the left, the four sources and their frames. One grid, taken from the THEMIS night mosaic, carries all of them. From it come terrain derivatives, a 7-band stack, the contrast index and automated candidates. Two classifiers are trained on three successive label sets and scored on whole held-out blocks. On the right, the results the rest of the talk walks through. All of it is one ArcGIS Pro project of 63 maps and 32 layouts, every product built by a script.
+The whole project on one slide. On the left, the four sources in three coordinate frames. One grid, taken from the THEMIS night mosaic, carries all of them. From it come three products, each taking its own path to a result the talk reaches: the 7-band stack, classified with the labels into landform maps; the thermal pair, tested against references for the verdicts; and automated candidates, reviewed on CTX into GIS layers. All of it is one ArcGIS Pro project of 63 maps and 32 layouts, every product built by a script.
 
 **7. Five layers: two wavelengths, three cell sizes**
 
@@ -166,7 +166,7 @@ Six limits, each stated in the paper. The two that matter most: the thermal mosa
 
 **36. Conclusions**
 
-The conclusions as six numbers. One grid now holds all four datasets. Thermal adds 1.4 to 2.0 points of overall accuracy and nothing by balanced accuracy, though it changes 14.9% of the map. Craters are recovered above about 5 km; routed channels are the DEM's drainage paths. The lead U-Net's 87.6% on polygons falls to 49.6% on a probability sample. H1 and H2 are not supported. So, for these mosaics, the answer is no; calibrated thermal data is the next test.
+Back to the question: can the mosaic tell the three landforms apart? Impact craters, yes, and from topography: the DEM finds them above about 5 km. Fluvial channels, no: routed paths are the DEM's drainage, and gradient does not tell a channel's origin. Lava flows, no: the infrared shows no margins Viking misses, so the flows come from the geologic map. And the thermal infrared helps a little, 1.4 to 2.0 points of overall accuracy and nothing by balanced accuracy, though it changes 14.9% of the map. So, for these mosaics, the answer is no; calibrated thermal data is the next test.
 
 ## What the project leaves
 
