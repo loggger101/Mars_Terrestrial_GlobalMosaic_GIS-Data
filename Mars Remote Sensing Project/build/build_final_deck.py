@@ -599,16 +599,6 @@ for i, text in enumerate(F.NEXT_STEPS):
     line(s, x + 14 * PT, BODY_Y + 50 * PT, cw - 28 * PT, 194 * PT, text, 16, color=INK)
 note(s, F.DATA, BODY_Y + 274 * PT, size=14)
 
-s = blank(prs, dark=True)
-hero_image(s, VISIBLE, CANYON, CREDIT_VIS, GRID)
-veil(s, [(0, 97), (45, 93), (100, 38)])
-line(s, MARGIN, 170 * PT, 700 * PT, 70 * PT, "Questions?", 54, font=HEAD, color=WHITE)
-line(s, MARGIN, 246 * PT, 560 * PT, 56 * PT, F.TITLE, 18, color=PALE)
-line(s, MARGIN, 322 * PT, 560 * PT, 22 * PT, F.AUTHOR + "  ·  " + F.COURSE_NAME, 14, color=WHITE)
-credit(s, CREDIT_VIS)
-speak(s, "Questions")
-no_footer.append(len(prs.slides._sldIdLst))
-
 
 # ------------------------------------------------------------ the bibliography, from the paper's own references.bib
 BIB = os.path.join(os.path.dirname(HERE), "Deliverables", "Final", "paper", "references.bib")
@@ -690,6 +680,18 @@ for title, keys in F.BIBLIOGRAPHY_SLIDES:                # two slides, each in t
             style(p.add_run(), 10.5, color=INK).text = rest
     notes(s, "The works behind the slides, %d of them over two slides, drawn from the paper's references.bib; the "
              "paper cites more (KB §69.161, §69.173)." % total)
+
+# ------------------------------------------------------------ the close, after the bibliography
+s = blank(prs, dark=True)
+hero_image(s, VISIBLE, CANYON, CREDIT_VIS, GRID)
+veil(s, [(0, 97), (45, 93), (100, 38)])
+line(s, MARGIN, 170 * PT, 700 * PT, 70 * PT, "Questions?", 54, font=HEAD, color=WHITE)
+line(s, MARGIN, 246 * PT, 560 * PT, 56 * PT, F.TITLE, 18, color=PALE)
+line(s, MARGIN, 322 * PT, 560 * PT, 22 * PT, F.AUTHOR + "  ·  " + F.COURSE_NAME, 14, color=WHITE)
+credit(s, CREDIT_VIS)
+speak(s, "Questions")
+no_footer.append(len(prs.slides._sldIdLst))
+
 
 # ------------------------------------------------------------ the appendix: backup slides for questions (KB §69.168)
 divider(prs, None, "Backup slides", "Shown only if asked: the detail behind the talk", night=True, kick="Appendix")

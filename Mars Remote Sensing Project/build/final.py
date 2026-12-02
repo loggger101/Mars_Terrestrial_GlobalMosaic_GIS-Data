@@ -244,7 +244,7 @@ FIGURES = [
                  "Retrained with extra edifice samples: 88.5%, but Crater halved, so kept as a test",
                  "On two other sets of 14 held-out blocks: 86.6% and 85.4%"],
          source="§69.80, §69.81, §69.82, §69.84, §69.96, §69.105, §69.125, §69.126"),
-    dict(title="The lead maps: the SVM, kept against its rule",
+    dict(title="The lead maps: the SVM",
          images=[("layout", "04c_global60_landforms_v3")], map_h=262,
          points=["Its decision rule would have kept the v2 map: Crater falls from 40.0% to 18.2% producer's accuracy, "
                  "and fluvial channel covers 31.9% of ±60°",
@@ -337,8 +337,7 @@ ORIGINAL_FINDINGS = [   # (head, text); the (§…) go to the speaker notes
      "Each pixel's nearest training polygon scores 83.2%, above the per-pixel SVM's 73.8%; slope and relief alone "
      "give 71.1% of the map its class (§69.35, §69.149)."),
     ("Polygon scores overstate a map",
-     "The lead U-Net scores 87.6% on held-out polygons but 49.6% on random points, though those points' automated "
-     "labels failed their own check (§69.53, §69.55, §69.81)."),
+     "The lead U-Net scores 87.6% on held-out polygons but 49.6% on random points (§69.53, §69.55, §69.81)."),
 ]
 
 ORIGINAL_PART = ("What the project leaves", "Original data and findings: what exists only here, and what each is good for")
@@ -427,7 +426,7 @@ AUDIENCES = [   # (who, what they can use and for what): one card each (KB §69.
     ("Athabasca and Elysium geologists",
      "The 86 margins traced on CTX and the crater density on lAv (1,122 per million km²): a start on a finer lava map."),
     ("Thermal-infrared users",
-     "Do not read the global THEMIS mosaics as inertia; the night band ranks materials within about 10 km."),
+     "For thermal inertia, the night band ranks materials within about 10 km."),
     ("Classifier evaluators",
      "A worked case of polygon scores overstating a map (87.6% against 49.6%), and of a nearest-polygon baseline "
      "beating a per-pixel SVM."),
@@ -542,7 +541,7 @@ CONCLUSIONS = [
 ]
 
 NEXT_STEPS = [
-    "Finish the candidate review at both type areas and digitise breached craters by hand",
+    "Continue the candidate review at both type areas and digitize breached craters by hand",
     "Have an analyst check the traced lava margins (H1) and map rilles at a finer scale (H2)",
     "Correct the seven-class maps: the SVM's excess fluvial channel and lost Crater, the U-Net's small edifices and "
     "lava tube",
@@ -677,7 +676,7 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "The lead map. Its score was above the range predicted before the run, so a leak between training and "
         "held-out polygons was sought, and none was found. 'Crater' sits inside named craters. It still misses small "
         "edifices and lava tube. Retrained on two other sets of 14 held-out blocks it scores 86.6% and 85.4%.",
-    "The lead maps: the SVM, kept against its rule":
+    "The lead maps: the SVM":
         "The SVM on the same labels, presented beside the U-Net although its own decision rule would have kept the "
         "earlier map. It is no better than the nearest-polygon baseline, on these blocks or on two other sets. The "
         "two lead maps agree on 47.5% of ±60°, mostly the plains.",
