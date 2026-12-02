@@ -2,7 +2,7 @@
 
 **Owner:** Logan M Edwards · OCN 4704 Remote Sensing · Fall 2026 · Florida Tech
 **File:** `<drive>\Mars Remote Sensing Project\PROJECT-KNOWLEDGE.md` (`Z:` on the laptop, `F:` on the desktop)
-**Started:** 2026-09-18 · **Last updated:** 2026-11-29 (§69.179).
+**Started:** 2026-09-18 · **Last updated:** 2026-12-01 (§69.184).
 
 The record of what is true about this project, and the authority for every number in the plans, the
 layouts and the deliverables. How to work is `HANDOFF-DESKTOP.md`; what to do next is `NEXT-STEPS.md`.
@@ -8841,3 +8841,20 @@ At the author's "Yes, fix the deck" (11-29), the item §69.182 left open. No res
 - **The change:** `USING`'s "Get it" card in `final.py` now reads "The rasters are in four GitHub releases (data-2026-11-12, 14.0 GB, two derivatives releases and final-2026-11-29); …". Rebuilt in place: against the baseline only `ppt/slides/slide48.xml` differs; the speaker notes and their script are byte-identical; `verify_interim.py final.py`: all 729 numbers in this record (the release's date is the new one). A shorter wording was tried and dropped: it broke the tag across two lines.
 - **PDF** re-exported through PowerPoint (`render_pdf.ps1`), 69 pages, title and author as before; against the old PDF, page by page, only page 48 differs, in text (`pdftotext`) and in pixels (40 dpi). Slide 48 rendered and read: the card's seven lines stay inside it, the tag on one line.
 - **The release:** in `final-2026-11-29` the `.pptx`, its PDF and a new `SHA256SUMS.txt` replaced (`gh release upload --clobber`), all five assets' GitHub digests equal to the sums; the notes say the presentation was replaced after the tag with this one correction. The tag stays on `370e7a1`, whose deck is the one before this correction; `main` holds the corrected one.
+
+### 69.184 After the close, the author's own edits to the deck carried into its source: "Questions?" after the bibliography, a title and three cards reworded — 2026-12-01, laptop **[V]**
+
+At the author's "changes have been made to the final presentation .pptx, update the repo … to match" (12-01). The author edited the deck in PowerPoint; the deck is built from `final.py` by `build_final_deck.py`, so the edits go into the source and the deck is rebuilt from it. No result or number changes.
+
+- **What the author changed**, read with python-pptx (every slide's text, runs, notes, shapes, positions and image hashes, against `37658b5`'s deck; PowerPoint had re-saved every part, so a byte comparison says nothing):
+  - slide 29's title "The lead maps: the SVM, kept against its rule" → "The lead maps: the SVM" (its speaker note unchanged);
+  - slide 44, the card "Polygon scores overstate a map": the clause "though those points' automated labels failed their own check" dropped;
+  - slide 47, the card "Thermal-infrared users": "Do not read the global THEMIS mosaics as inertia; the night band …" → "For thermal inertia, the night band ranks materials within about 10 km.";
+  - slide 50, step 1: "Finish the candidate review … and digitise …" → "Continue the candidate review … and digitize …";
+  - the "Questions?" slide moved from 51 to 53, after the two bibliography slides.
+  Nothing else: the other slides' text, notes and images as before, 69 slides.
+- **The source:** `final.py` takes the four wordings (slide 29's title also as the key of its note in `NOTES`); in `build_final_deck.py` the "Questions?" block moves unchanged after the bibliography loop (moved by script, not retyped). Not taken from the author's file: slide 44's card had lost its full stop, which the builder gives every card; the two bibliography slides still carried their old footer numbers 52 and 53, which the rebuild makes 51 and 52; PowerPoint's autofit heights of four text boxes and slide 34's table, and two split runs, do not show and are not carried. The author's saved file is kept out of the repository (it is the rebuilt deck that is committed).
+- **The baseline first:** the unchanged source, built with Python 3.14.6 and python-pptx 1.0.2 on the laptop (its Python 3.13 has no python-pptx), gave a `.pptx` byte-identical in every zip entry to `37658b5`'s, and the same speaker-notes script.
+- **Rebuilt in place:** against the baseline only slides 29, 44, 47 and 50–53 and the notes of the two slides that swapped places (51, 53) differ; the speaker-notes script changes in three lines (slide 29's title, "53. Questions", the part "What the project leaves" now 37–53). `verify_interim.py final.py`: all 729 numbers in this record.
+- **PDF** re-exported through PowerPoint (`render_pdf.ps1`), 69 pages, title and author as before. Page by page against the old PDF (text, and pixels at 40 dpi, the moved page set against its old place): only pages 29, 44, 47 and 50 (the wording) and 51–52 (the page number) differ; the "Questions?" page is pixel-identical at its new place. Pages 44, 47 and 50 rendered and read: every card's text fits.
+- **Not changed, for the author:** the "Questions" speaker note still ends "the bibliography follows", which it now precedes. The release `final-2026-11-29` still holds §69.183's deck and PDF; replacing them (and pushing) waits on the author's word. The drive, not mounted on the laptop, has not had this, nor perhaps §69.182–§69.183 (the last check that the drive and the clone agree is §69.182's, at `370e7a1`).

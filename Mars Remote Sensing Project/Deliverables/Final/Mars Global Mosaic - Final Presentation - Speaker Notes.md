@@ -10,7 +10,7 @@ Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sen
 | Landforms | 15–20 | 2.5 |
 | Classification | 21–31 | 4.2 |
 | The answer | 32–36 | 1.6 |
-| What the project leaves | 37–51 | 7.5 |
+| What the project leaves | 37–53 | 7.5 |
 
 ## Opening
 
@@ -134,7 +134,7 @@ The labels were then revised: Crater narrowed to impact craters, and three class
 
 The lead map. Its score was above the range predicted before the run, so a leak between training and held-out polygons was sought, and none was found. 'Crater' sits inside named craters. It still misses small edifices and lava tube. Retrained on two other sets of 14 held-out blocks it scores 86.6% and 85.4%.
 
-**29. The lead maps: the SVM, kept against its rule**
+**29. The lead maps: the SVM**
 
 The SVM on the same labels, presented beside the U-Net although its own decision rule would have kept the earlier map. It is no better than the nearest-polygon baseline, on these blocks or on two other sets. The two lead maps agree on 47.5% of ±60°, mostly the plains.
 
@@ -226,6 +226,6 @@ The last original product is the record itself. Nothing was made by hand: 274 sc
 
 Five next steps, the first two cheapest: finish the review, and have an analyst check the traced margins and map rilles more finely. Then correct the seven-class maps, relabel the probability sample, and bring in calibrated thermal inertia. Every map, script and model is public in the release.
 
-**51. Questions**
+**53. Questions**
 
 Questions. The data, maps, models and scripts are in the GitHub release named on the previous slide; the bibliography follows.
