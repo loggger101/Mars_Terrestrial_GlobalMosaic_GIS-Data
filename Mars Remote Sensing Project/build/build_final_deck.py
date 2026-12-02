@@ -33,7 +33,7 @@ import final as F
 from mars_theme import (deck, new, blank, line, kicker, bullets, table, note, card, dot, shape, textbox, TINT, DEEP,
                         style, no_bullet, hero_image, graticule, veil, credit, footer, pill, PT, W, H, MARGIN,
                         CONTENT_W, BODY_Y, BOTTOM, HEAD, NAVY, INK, MUTED, HAIR, BLUE, SKY, PALE, WHITE, A,
-                        text_width)
+                        text_width, KICKER_Y)
 from pptx.dml.color import RGBColor
 from pptx.enum.dml import MSO_LINE_DASH_STYLE
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
@@ -254,8 +254,22 @@ def add_pic(s, path, x, y, w=None, h=None):
     if h is None:
         h = int(w * px_h / px_w)
     src = io.BytesIO(tight(path)[0]) if (path in _TIGHT or is_layout(path)) else path
+    if light(path):                          # a figure left white on purpose (make_final_dark.py) sits on a white mat
+        shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x - MAT, y - MAT, w + 2 * MAT, h + 2 * MAT, WHITE, round_=0.02)
     s.shapes.add_picture(src, Emu(x), Emu(y), Emu(w), Emu(h))
     return w, h
+
+
+MAT = 6 * PT                                 # the white margin round a light-ground figure (KB §69.186)
+_LIGHT = {}
+
+
+def light(path):
+    """True for a white-ground export: its corner pixel near white. Its page edge then reads as a frame, not a cut."""
+    if path not in _LIGHT:
+        im = Image.open(io.BytesIO(_TIGHT[path][0]) if path in _TIGHT else path)   # a crop lives in memory
+        _LIGHT[path] = min(im.convert("RGB").getpixel((2, 2))) > 235
+    return _LIGHT[path]
 
 
 def below(s, f, y):
@@ -277,9 +291,20 @@ def split_legend(s, f, path):
         x = MARGIN + w + 24 * PT
         tw = RIGHT - x
         ph = f.get("points_h", 176) * PT     # points_h (pt): more room when the takeaways run long
-        bullets(s, f["points"], size=14, top=BODY_Y, height=ph, space=6, left=x, width=tw)
-        y = BODY_Y + ph + 8 * PT
         lw_px, lh_px = png_size(lg)
+        if f.get("legend_xy"):               # legend_xy (pt: x, y, width): the legend in the free room beside
+            lx, ly, lw = [v * PT for v in f["legend_xy"]]   # frame B, the column all the tiles' (KB §69.192)
+            add_pic(s, lg, lx, ly, w=lw, h=int(lw * lh_px / lw_px))
+            ph = FIG_H
+        if f.get("tiles"):                   # number tiles above the legend, two to a row where they fit (KB §69.192)
+            cols = 2 if tw >= 300 * PT else 1
+            rows = -(-len(f["tiles"]) // cols)
+            stat_tiles(s, f["tiles"], x, BODY_Y, tw, cols, (ph - (rows - 1) * 12 * PT) // rows)
+        else:
+            bullets(s, f["points"], size=14, top=BODY_Y, height=ph, space=6, left=x, width=tw)
+        if f.get("legend_xy"):
+            return True
+        y = BODY_Y + ph + 8 * PT
         lh = BODY_Y + FIG_H - y
         lw = min(int(lh * lw_px / lh_px), tw, int(lw_px * LEGEND * 1.6))   # larger beside a tall map (KB §69.172)
         add_pic(s, lg, x, y + (lh - int(lw * lh_px / lw_px)) // 2, w=lw, h=int(lw * lh_px / lw_px))
@@ -309,7 +334,10 @@ def split_legend(s, f, path):
     lw = min(int(room * lw_px / lh_px), max_w, lw_px * LEGEND)
     lh = int(lw * lh_px / lw_px)
     add_pic(s, lg, RIGHT - lw, y, w=lw, h=lh)
-    bullets(s, f["points"], size=14, top=y, height=room, space=4, width=CONTENT_W - lw - 18 * PT)
+    if f.get("tiles"):                       # number tiles in a row left of the legend (KB §69.192)
+        stat_tiles(s, f["tiles"], MARGIN, y, CONTENT_W - lw - 18 * PT, len(f["tiles"]), min(room, 150 * PT))
+    else:
+        bullets(s, f["points"], size=14, top=y, height=room, space=4, width=CONTENT_W - lw - 18 * PT)
     return True
 
 
@@ -317,6 +345,8 @@ def figure_slide(prs, f):
     s = new(prs, f["title"], f.get("group"))
     if f.get("verdict"):                     # the hypothesis slides: the answer on the kicker's line
         pill(s, f["verdict"])
+    if f.get("hyp"):                         # a slide that tests a hypothesis wears its verdict board chip (KB §69.189)
+        verdict_chip(s, f["hyp"])
     paths = [image_path(k, r) for k, r in f["images"]]
     if f.get("crop"):                        # crop: one box per image, or None to keep it whole
         paths = [cropped(p, b) if b else p for p, b in zip(paths, f["crop"])]
@@ -325,11 +355,34 @@ def figure_slide(prs, f):
         aspect = px_w / float(px_h)
         side_h = f.get("side_h", 0) * PT or FIG_H   # side_h (pt): a wide figure drawn left at this height
         if side_h * aspect <= SIDE_MAX_W or f.get("side_h"):   # a tall figure: figure left, takeaways right
-            w, _ = add_pic(s, paths[0], MARGIN, BODY_Y, h=side_h)
+            w, fh = add_pic(s, paths[0], MARGIN, BODY_Y, h=side_h)
             x = MARGIN + w + 24 * PT
             tw = RIGHT - x
-            bullets(s, f["points"], size=15 if tw > 300 * PT else 14, top=BODY_Y + 8 * PT,
-                    height=320 * PT, space=12, left=x, width=tw)
+            if f.get("tiles") or f.get("compare") or f.get("timeline"):   # beside the figure, points beneath
+                y = BODY_Y                                                    # (KB §69.187)
+                if f.get("timeline"):         # a reading's history as dated steps (KB §69.194)
+                    y = timeline(s, f["timeline"], x, y + 6 * PT, tw) + 10 * PT
+                if f.get("tiles"):
+                    cols = f.get("tile_cols", 2)   # tile_cols: 1 beside a wide figure (KB §69.192)
+                    rows = -(-len(f["tiles"]) // cols)
+                    alone = not f.get("compare") and not f["points"] and not f.get("timeline")
+                    y = stat_tiles(s, f["tiles"], x, y, tw, cols,
+                                   (fh - (rows - 1) * 12 * PT) // rows if alone else None) + 6 * PT
+                if f.get("compare"):
+                    y = compare_panel(s, f["compare"], x, y, tw) + 10 * PT
+                if f.get("answer"):           # the takeaway in the answer band of slides 33 and 36 (KB §69.195)
+                    foot = BODY_Y + fh + (MAT if light(paths[0]) else 0)   # its foot on the figure's (or its mat's)
+                    bh = min(foot - y, 84 * PT)
+                    band = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, foot - bh, tw, bh, mix(TINT, BLUE, 0.55),
+                                 round_=0.12)
+                    say(band, f["answer"], 15, color=WHITE, align=PP_ALIGN.LEFT)
+                    band.text_frame.margin_left = band.text_frame.margin_right = Emu(18 * PT)
+                if f["points"]:
+                    bullets(s, f["points"], size=15 if tw > 300 * PT else 14, top=y, height=BOTTOM - y, space=10,
+                            left=x, width=tw)
+            else:
+                bullets(s, f["points"], size=15 if tw > 300 * PT else 14, top=BODY_Y + 8 * PT,
+                        height=320 * PT, space=12, left=x, width=tw)
         elif not f.get("whole") and split_legend(s, f, paths[0]):   # map full width; takeaways and legend beneath
             pass                             # (whole: a light-ground export placed as it is, KB §69.161)
         else:                                # a wide figure: full width, takeaways beneath
@@ -340,25 +393,42 @@ def figure_slide(prs, f):
                 h = cap
                 w = int(h * aspect)
             add_pic(s, paths[0], MARGIN + (CONTENT_W - w) // 2, BODY_Y, w=w, h=h)
-            below(s, f, BODY_Y + h + 12 * PT)
+            y = BODY_Y + h + 12 * PT + (MAT if light(paths[0]) else 0)
+            if f.get("tiles"):                # a row of number tiles under the chart (KB §69.187)
+                tile_row(s, f["tiles"], y)
+            else:
+                below(s, f, y)
     elif f.get("stack"):                     # figures stacked in the left column, takeaways right (KB §69.169)
-        gap = 10 * PT
+        gap = 10 * PT + (MAT if any(light(p) for p in paths) else 0)   # room for a white mat
         aspects = [png_size(p)[0] / float(png_size(p)[1]) for p in paths]
-        w = min(f["stack"] * PT, int((FIG_H - gap * (len(paths) - 1)) / sum(1 / a for a in aspects)))
+        caps = f.get("captions") or [None] * len(paths)   # captions: slide text over a picture cut free of its own
+        cap_h = 18 * PT                                   # small labels (KB §69.195)
+        room = FIG_H - gap * (len(paths) - 1) - cap_h * sum(1 for c in caps if c)
+        w = min(f["stack"] * PT, int(room / sum(1 / a for a in aspects)))
         y = BODY_Y
-        for p in paths:
+        for p, c in zip(paths, caps):
+            if c:
+                line(s, MARGIN, y - 2 * PT, w, cap_h, c, 12, color=INK)
+                y += cap_h
             _, h = add_pic(s, p, MARGIN, y, w=w)
             y += h + gap
         x = MARGIN + w + 24 * PT
-        bullets(s, f["points"], size=15 if RIGHT - x > 300 * PT else 14, top=BODY_Y + 8 * PT,
-                height=BOTTOM - BODY_Y - 8 * PT, space=10, left=x, width=RIGHT - x)
+        if f.get("tiles"):                   # number tiles in one column beside the stack, its height (KB §69.191)
+            n = len(f["tiles"])
+            stat_tiles(s, f["tiles"], x, BODY_Y, RIGHT - x, 1, (y - gap - BODY_Y - (n - 1) * 12 * PT) // n)
+        else:
+            bullets(s, f["points"], size=15 if RIGHT - x > 300 * PT else 14, top=BODY_Y + 8 * PT,
+                    height=BOTTOM - BODY_Y - 8 * PT, space=10, left=x, width=RIGHT - x)
     else:                                    # figures side by side, takeaways beneath
         gap = 16 * PT
         w = int((CONTENT_W - gap * (len(paths) - 1)) / len(paths))
         h = 0
         for i, p in enumerate(paths):
             h = max(h, add_pic(s, p, MARGIN + i * (w + gap), BODY_Y, w=w)[1])   # the tallest, not the last
-        below(s, f, BODY_Y + h + 12 * PT)
+        if f.get("tiles"):                   # a row of number tiles under the figures (KB §69.191)
+            tile_row(s, f["tiles"], BODY_Y + h + 12 * PT + (MAT if any(light(p) for p in paths) else 0))
+        else:
+            below(s, f, BODY_Y + h + 12 * PT)
     for sh in s.shapes:                      # alt text: the slide's title, not the image's file name (KB §69.9)
         if sh.shape_type == 13:
             sh._element.nvPicPr.cNvPr.set("descr", f["title"])
@@ -489,7 +559,7 @@ def layers_slide(prs, group):
     ax, top = 214 * PT, 150 * PT
     for a, b, name in ((0.38, 0.75, "VISIBLE"), (7.0, 15.0, "THERMAL INFRARED")):
         shape(s, MSO_SHAPE.RECTANGLE, xs(a), top, xs(b) - xs(a), ax - top, TINT)
-        line(s, xs(a) + 5 * PT, top + 4 * PT, xs(b) - xs(a), 12 * PT, name, 8.5, bold=True, color=MUTED, spacing=1.2)
+        line(s, xs(a) + 5 * PT, top + 4 * PT, xs(b) - xs(a), 12 * PT, name, 9.5, bold=True, color=MUTED, spacing=1.2)
     by, bh = 178 * PT, 24 * PT
     gradient(shape(s, MSO_SHAPE.RECTANGLE, xs(0.4), by, xs(0.7) - xs(0.4), bh, WHITE), RAINBOW)
     for k, key in enumerate(("day", "night")):
@@ -649,6 +719,137 @@ def verdict_slide(prs, group):
                   color, round_=0.5), glyph + "  " + word, 12)
         middle(s, MARGIN + 506 * PT, y, CONTENT_W - 522 * PT, rh, why, 12.5)
     speak(s, title, "; ".join("%s %s" % (r[0], r[3]) for r in F.HYPOTHESES))
+
+
+def verdict_chip(s, hid):
+    """The hypothesis's id and verdict on the kicker's line, right-aligned: the verdict board's chip, its colour,
+    glyph and word (never colour alone), so a test slide and the board read as one."""
+    kind, word, _ = F.VERDICTS[hid]
+    color, glyph = STATUS[kind]
+    text = "%s   %s  %s" % (hid, glyph, word)
+    w = text_width(text, 11) + 30 * PT
+    say(shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, RIGHT - w, KICKER_Y - 6 * PT, w, 22 * PT, color, round_=0.5), text, 11)
+
+
+UNIT = re.compile(r"(?<=\d) (?=(?:m|km|km²|µm|m/km|s|tiu)\b)")   # the space between a number and its unit
+
+
+def stat_tiles(s, items, x, y, w, cols, th=None):
+    """Number tiles: each a number large and one line on what it counts. Returns the y under the last row."""
+    gap = 12 * PT
+    tw = (w - (cols - 1) * gap) // cols
+    th = th or 104 * PT
+    big = 30 if th >= 140 * PT else 26 if th >= 100 * PT else 22
+    cap = 14 if th >= 140 * PT else 12.5
+    # one size for every number, the longest fitting its tile (0.9: Cambria runs wider than the Calibri measured)
+    size = min(big, int(2 * min(0.9 * big * (tw - 32 * PT) / text_width(n, big) for n, _ in items)) / 2.0)
+    # the number and its caption centred in the tile as a block, at one offset for all, so the numbers line up
+    lines = max(math.ceil(1.05 * text_width(t, cap, bold=False) / float(tw - 32 * PT)) for _, t in items)
+    off = max(10 * PT, int(th - (big * 1.4 + 4) * PT - lines * cap * 1.2 * PT) // 2)
+    for k, (num, text) in enumerate(items):
+        text = UNIT.sub(" ", text)        # a number keeps its unit on its line (KB §69.191)
+        tx, ty = x + (k % cols) * (tw + gap), y + (k // cols) * (th + gap)
+        card(s, tx, ty, tw, th)
+        line(s, tx + 16 * PT, ty + off, tw - 32 * PT, big * 1.4 * PT, num, size, font=HEAD, color=SKY)
+        line(s, tx + 16 * PT, ty + off + (big * 1.4 + 4) * PT, tw - 32 * PT, th - off - (big * 1.4 + 8) * PT, text,
+             cap, color=INK)
+    return y + -(-len(items) // cols) * (th + gap) - gap
+
+
+def timeline(s, items, x, y, w):
+    """Dated steps down a rail: (when, who, what); the last, the present, in the accent. Returns the y under it."""
+    rh, d = 70 * PT, 14 * PT
+    rule(s, x + d // 2, y + 12 * PT, x + d // 2, y + (len(items) - 1) * rh + 12 * PT, MUTED, 1.5)
+    for i, (when, who, what) in enumerate(items):
+        yy, now = y + i * rh, i == len(items) - 1
+        shape(s, MSO_SHAPE.OVAL, x, yy + 5 * PT, d, d, SKY if now else MUTED)
+        line(s, x + 28 * PT, yy - 4 * PT, 70 * PT, 26 * PT, when, 20, font=HEAD, color=SKY if now else WHITE)
+        line(s, x + 98 * PT, yy + 3 * PT, w - 98 * PT, 18 * PT, who, 11.5, color=MUTED)
+        line(s, x + 28 * PT, yy + 24 * PT, w - 28 * PT, 40 * PT, what, 14, color=WHITE if now else INK,
+             bold=now)
+    return y + len(items) * rh - 14 * PT
+
+
+def tile_row(s, items, y):
+    """One row of number tiles across the slide from y, as tall as the room allows up to 150 pt: a short picture
+    leaves its room to the tiles, not to an empty band above the footer (KB §69.191)."""
+    stat_tiles(s, items, MARGIN, y + 4 * PT, CONTENT_W, len(items), min(BOTTOM - y - 4 * PT, 150 * PT))
+
+
+def compare_panel(s, c, x, y, w):
+    """Two measures of the same runs side by side, as bars on their own scales: the first scaled to its largest, the
+    second to 100 with a dashed reference line. Returns the y under it."""
+    head(s, x, y, w, c["head"])
+    y += 30 * PT
+    lab_w, colgap, vw = 142 * PT, 22 * PT, 44 * PT
+    cw = (w - lab_w - colgap) // 2
+    lx, rx = x + lab_w, x + lab_w + cw + colgap
+    for cx, (title, _) in ((lx, c["left"]), (rx, c["right"])):
+        line(s, cx, y, cw, 32 * PT, title, 11.5, color=MUTED)
+    y += 22 * PT
+    rh, bh = 42 * PT, 14 * PT
+    lmax = max(c["left"][1])
+    for i, label in enumerate(c["rows"]):
+        yy = y + i * rh
+        middle(s, x, yy, lab_w - 12 * PT, rh, label, 12.5, color=WHITE)
+        for cx, v, scale in ((lx, c["left"][1][i], lmax), (rx, c["right"][1][i], 100.0)):
+            bl = int((cw - vw) * v / scale)
+            shape(s, MSO_SHAPE.RECTANGLE, cx, yy + (rh - bh) // 2, bl, bh, SKY if cx == lx else GREY)
+            vx = cx + bl if cx == lx else cx + cw - vw   # the second's values in a column, clear of its line
+            middle(s, vx + 5 * PT, yy, vw, rh, "%.1f%%" % v, 11.5, color=WHITE, bold=cx == lx)
+    v, text = c["ref"]
+    mx = rx + int((cw - vw) * v / 100.0)
+    end = y + len(c["rows"]) * rh
+    rule(s, mx, y + 4 * PT, mx, end, MUTED, 1.0, dash=True)
+    tf = line(s, mx - 60 * PT, end + 2 * PT, 120 * PT, 14 * PT, text, 9.5, color=MUTED)
+    tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+    return end + 18 * PT
+
+
+def evidence_slide(prs, f):
+    """Back at Athabasca Valles: the type-area figure left; right, each line of evidence as a row with its verdict
+    chip and the numbers behind it as bars, the deciding one bright; the answer in a band beneath (KB §69.186)."""
+    s = new(prs, f["title"], f.get("group"))
+    w, h = add_pic(s, image_path(*f["images"][0]), MARGIN, BODY_Y, h=f["side_h"] * PT)
+    x0 = MARGIN + w + 24 * PT
+    cw = RIGHT - x0
+    band_y = BODY_Y + h + 16 * PT
+    n, gap = len(f["rows"]), 8 * PT
+    rh = int((band_y - 16 * PT - BODY_Y - (n - 1) * gap) / n)
+    nw, lw, vw = 116 * PT, 80 * PT, 46 * PT  # name column, bar labels, room for the value past the longest bar
+    for k, r in enumerate(f["rows"]):
+        color, glyph = STATUS[r["kind"]]
+        y = BODY_Y + k * (rh + gap)
+        card(s, x0, y, cw, rh)
+        say(shape(s, MSO_SHAPE.OVAL, x0 + 12 * PT, y + 11 * PT, 22 * PT, 22 * PT, color), glyph, 11.5)
+        line(s, x0 + 42 * PT, y + 12 * PT, nw, 18 * PT, r["name"], 14, bold=True, color=WHITE)
+        line(s, x0 + 12 * PT, y + 38 * PT, nw + 30 * PT, rh - 42 * PT, r["what"], 10.5, color=MUTED)
+        bx = x0 + 12 * PT + nw + 38 * PT
+        bar_x = bx + lw
+        bar_w = RIGHT - 12 * PT - vw - bar_x
+        top = max(v for _, v, _ in r["bars"])
+        bh, pitch = 11 * PT, 18 * PT
+        nb = len(r["bars"])
+        by = y + (rh - (nb - 1) * pitch - bh) // 2 - (5 * PT if r.get("mark") else 0)
+        for j, (label, v, text) in enumerate(r["bars"]):
+            yy = by + j * pitch
+            bl = max(int(2 * PT), int(bar_w * v / top))
+            tf = middle(s, bx, yy - 4 * PT, lw - 8 * PT, bh + 8 * PT, label, 10.5, color=INK)
+            tf.paragraphs[0].alignment = PP_ALIGN.RIGHT
+            shape(s, MSO_SHAPE.RECTANGLE, bar_x, yy, bl, bh, SKY if j == 0 else GREY)
+            middle(s, bar_x + bl + 5 * PT, yy - 4 * PT, vw, bh + 8 * PT, text, 10.5, color=WHITE if j == 0 else INK,
+                   bold=j == 0)
+        if r.get("mark"):                     # a reference value: a dashed line through the bars, named under them
+            v, text = r["mark"]
+            mx = bar_x + int(bar_w * v / top)
+            rule(s, mx, by - 4 * PT, mx, by + (nb - 1) * pitch + bh + 4 * PT, MUTED, 1.0, dash=True)
+            tf = line(s, mx - 50 * PT, by + (nb - 1) * pitch + bh + 5 * PT, 100 * PT, 14 * PT, text, 9.5, color=MUTED)
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+    band = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN, band_y, CONTENT_W, BOTTOM - band_y, mix(TINT, BLUE, 0.55),
+                 round_=0.12)
+    say(band, f["answer"], 15, color=WHITE, align=PP_ALIGN.LEFT)
+    band.text_frame.margin_left = band.text_frame.margin_right = Emu(22 * PT)
+    return s
 
 
 def limits_slide(prs, group):
@@ -873,6 +1074,8 @@ for f in F.FIGURES:
         pass                                 # drawn with the bands table by data_slides
     elif f.get("special") == "scoring":
         scoring_slide(prs, group)
+    elif f.get("special") == "evidence":
+        speak(evidence_slide(prs, dict(f, group=group)), f["title"], f["source"])
     else:
         speak(figure_slide(prs, dict(f, group=group)), f["title"], f["source"])
 
@@ -894,11 +1097,20 @@ s = speak(new(prs, "What next", group), "What next", "NEXT-STEPS.md §12.4 W6 an
 gap = 14 * PT
 n = len(F.NEXT_STEPS)
 cw = int((CONTENT_W - (n - 1) * gap) / n)
-for i, text in enumerate(F.NEXT_STEPS):
+head(s, MARGIN, BODY_Y, CONTENT_W, "A limit, and the step that answers it")
+ty, th = BODY_Y + 26 * PT, 82 * PT           # the limits as outlined tiles, led by their numbers (KB §69.186)
+sy = ty + th + 34 * PT
+# the numbers at one size, the longest fitting its tile (0.9: Cambria runs wider than the Calibri measured)
+fit = min(22, int(2 * min(0.9 * 22 * (cw - 28 * PT) / text_width(num, 22) for num, _, _ in F.NEXT_STEPS)) / 2.0)
+for i, (num, what, text) in enumerate(F.NEXT_STEPS):
     x = MARGIN + i * (cw + gap)
-    card(s, x, BODY_Y, cw, 214 * PT)
-    dot(s, x + 14 * PT, BODY_Y + 14 * PT, 26 * PT, i + 1, size=12)
-    line(s, x + 14 * PT, BODY_Y + 50 * PT, cw - 28 * PT, 194 * PT, text, 16, color=INK)
+    outline(s, x, ty, cw, th, HAIR, 1.25)
+    line(s, x + 14 * PT, ty + 10 * PT, cw - 28 * PT, 30 * PT, num, fit, font=HEAD, color=SKY)
+    line(s, x + 14 * PT, ty + 44 * PT, cw - 28 * PT, th - 48 * PT, what, 11.5, color=MUTED)
+    rule(s, x + cw // 2, ty + th + 6 * PT, x + cw // 2, sy - 6 * PT, SKY, 1.5, arrow=True)
+    card(s, x, sy, cw, 196 * PT)
+    dot(s, x + 14 * PT, sy + 14 * PT, 26 * PT, i + 1, size=12)
+    line(s, x + 14 * PT, sy + 50 * PT, cw - 28 * PT, 140 * PT, text, 15, color=INK)
 # the repository line that closed this slide is the "Get it" slide now (KB §69.185)
 
 
@@ -968,18 +1180,20 @@ total = len(F.BIBLIOGRAPHY)
 for title, keys in F.BIBLIOGRAPHY_SLIDES:                # two slides, each in two balanced columns (KB §69.173)
     s = new(prs, title, "Sources")
     refs = bibliography(keys)
-    size = [len(a) + len(b) + 60 for a, b in refs]  # an entry's height, roughly: its characters, plus a line's worth
-    half = min(range(1, len(refs)), key=lambda k: abs(sum(size[:k]) - sum(size[k:])))   # columns of equal length
     gap = 24 * PT
     cw = (CONTENT_W - gap) // 2
+    # an entry's height in lines, measured (characters until KB §69.195), plus its paragraph space
+    size = [math.ceil(1.05 * text_width(a + ".  " + b, 11.5, bold=False) / float(cw - 8 * PT)) + 0.25
+            for a, b in refs]
+    half = min(range(1, len(refs)), key=lambda k: abs(sum(size[:k]) - sum(size[k:])))   # columns of equal length
     for c, col in enumerate((refs[:half], refs[half:])):
         tf = textbox(s, MARGIN + c * (cw + gap), BODY_Y - 4 * PT, cw, BOTTOM - BODY_Y + 4 * PT)
         for i, (lead, rest) in enumerate(col):
             p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
             no_bullet(p)
             p.space_before = Emu(0 if i == 0 else 4 * PT)
-            style(p.add_run(), 10.5, bold=True, color=SKY).text = lead + ".  "
-            style(p.add_run(), 10.5, color=INK).text = rest
+            style(p.add_run(), 11.5, bold=True, color=SKY).text = lead + ".  "   # 10.5 until the split of KB §69.195
+            style(p.add_run(), 11.5, color=INK).text = rest
     notes(s, "The works behind the slides, %d of them over two slides, drawn from the paper's references.bib; the "
              "paper cites more (KB §69.161, §69.173)." % total)
 
