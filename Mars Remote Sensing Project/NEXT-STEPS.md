@@ -40,7 +40,7 @@ of 8 Dec is the author's.**
   T1 is mapped over ±60° too (§69.148–§69.151).
 - **The review and the hand work: closed** (§6; the author's decision of 11-10, §69.105, §69.152). The agent's
   readings are marked as its own; the paper calls them an automated process.
-- **The deliverables:** the paper, 51 pages and 47 figures, and the deck, 69 slides (a 51-slide talk, a two-slide bibliography, 14 backup slides) since the corrections of 11-28 and 11-29 (§69.161–§69.175), both built, read and
+- **The deliverables:** the paper, 51 pages and 47 figures, and the deck, 66 slides (a 48-slide talk, a two-slide bibliography, 14 backup slides) since the corrections of 11-28 and 11-29 (§69.161–§69.175) and the redrawing of 12-01 (§69.185), both built, read and
   checked by `verify_interim.py` (§69.145–§69.151); the release `data-2026-11-12` (§69.130) with
   `derivatives-2026-11-11` and `derivatives-2026-10-06`; the README written as finished work (D43, §69.130); the Pro
   project holds 63 maps and 32 layouts (§69.150). The interim went in on 5 Nov and was presented on 10 Nov.
