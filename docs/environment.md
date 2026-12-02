@@ -40,7 +40,7 @@ What each machine that built this project runs, read from the machine by `Mars R
 | ArcGIS Python packages | numpy `2.3.5`, scipy `1.16.3`, matplotlib `3.10.8`, Pillow `12.2.0`, GDAL `3.12.2`, arcgis `2.4.3`, torch not installed, torchvision not installed, fastai not installed |
 | Deep Learning Libraries | not installed |
 | System Python | 3.14.6, `C:\Users\Loggg\AppData\Local\Python\pythoncore-3.14-64\python.exe` |
-| System Python packages | numpy `2.5.2`, matplotlib `3.11.1`, Pillow `12.3.0`, python-pptx `1.0.2`, python-docx `1.2.0`, PyMuPDF `1.28.2` |
+| System Python packages | numpy `2.5.2`, matplotlib `3.11.1`, Pillow `12.3.0`, python-pptx `1.0.2`, python-docx `1.2.0`, PyMuPDF `1.28.2`, segno `1.6.6` (the deck's QR code, KB §69.185) |
 | TeX | not on the path |
 | aastex701.cls | not found by kpsewhich |
 <!-- end: laptop -->

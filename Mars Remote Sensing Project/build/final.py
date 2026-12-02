@@ -32,13 +32,12 @@ QUESTION = (
     "Can a co-registered visible and thermal-infrared mosaic tell lava, water and impact landforms apart, "
     "and how far does the thermal infrared carry the answer?")                               # §14.4
 
-GOALS = [
-    "One co-registered stack: Viking visible colour, THEMIS day and night infrared and HRSC/MOLA topography "
-    "on a single grid over ±60° (86.6% of the surface)",
-    "Map the three landform families from it: lava flows, fluvial channels, impact craters",
-    "Test whether thermal infrared separates surfaces that visible light cannot",
-    "Score every product against something it never saw: held-out labels, the Robbins crater database, "
-    "the USGS geologic map, calibrated TES thermal inertia",
+GOALS = [   # (head, one line): one card each, the head large (KB §14.4; shortened 12-01, KB §69.185)
+    ("One grid", "Viking colour, THEMIS day and night IR and HRSC/MOLA topography over ±60° (86.6% of Mars)"),
+    ("Three landforms", "Lava flows, fluvial channels and impact craters, mapped from that grid"),
+    ("One test", "Does thermal infrared separate surfaces that visible light cannot?"),
+    ("Honest scores", "Every product against something it never saw: held-out labels, Robbins craters, the geologic "
+                      "map, TES inertia"),
 ]
 
 HYPOTHESES = [   # (id, claim, verdict, KB)
@@ -66,24 +65,62 @@ HYPOTHESES = [   # (id, claim, verdict, KB)
      "Faintly: AUC 0.545 for the composite against 0.531–0.538 for single bands, +0.007 resolved", "§69.132"),
 ]
 
-SCORING = [   # (term, definition): the classification part's vocabulary, one card each (KB §69.162)
-    ("Held-out blocks",
-     "Labels are split by whole 15° blocks. A map is scored only in blocks it never trained in, so a neighbouring "
-     "training polygon cannot give the answer away."),
-    ("Overall and balanced accuracy",
-     "Overall: the share of held-out area classed correctly. Balanced: the mean of the per-class recalls, so a rare "
-     "class counts as much as Normal Ground."),
-    ("Kappa (κ)",
-     "Agreement beyond what chance would give: 0 is chance, 1 is perfect."),
-    ("Producer's and user's accuracy",
-     "Producer's: the share of a class's held-out area that the map finds. User's: the share of the map's class "
-     "that is correct."),
-    ("Resolved",
-     "A difference whose 95% bootstrap interval, over polygons or over whole blocks, excludes zero."),
-    ("Decision rules",
-     "Each run had its predictions and a keep-or-reject rule written before it was scored; a result kept against its "
-     "rule is reported as such."),
+VERDICTS = {   # id -> (kind, the verdict in a word or two, the evidence in one line): the verdict board (KB §69.185)
+    "H1": ("no", "Not supported", "Day IR 19.7%, Viking red 14.8%, chance 10%; the difference's interval includes 0"),
+    "H2": ("no", "Not supported", "Rilles steeper by median (8.70 against 5.45 m/km), unresolved in all nine settings; "
+                                  "thermal d −0.49"),
+    "H3": ("no", "Not supported", "The composites are the least reproducible inputs: ARI 0.40 against 0.61–0.89"),
+    "H4": ("yes", "Supported", "104 of 109 rims found (chance 4.7%), largely through topography"),
+    "T1": ("part", "A little", "+1.3 to +1.97 points overall, every interval above 0; none by balanced accuracy"),
+    "T3": ("part", "Weakly", "|r| ≈ 0.1, only within 15° blocks; Viking colour carries the regional signal (r −0.36)"),
+    "Q6": ("part", "Faintly", "AUC 0.545 for the composite against 0.531–0.538 for single bands"),
+}
+
+LAYERS = [   # the five layers drawn (KB §3, §18.3, §20, §24.1; a picture since KB §69.185):
+    # (name, where on the spectrum, cell in m, what it sees, colour key)
+    ("Viking MDIM 2.1", "R, G, B: 0.4–0.7 µm", 232,
+     "Colour and shading: bright dust, dark basalt; an uncalibrated blend", "vis"),
+    ("THEMIS day IR", "thermal IR, 12.57 µm", 100,
+     "Daytime temperature: bright ground stays cooler by day (r −0.49 at Ius)", "day"),
+    ("THEMIS night IR", "thermal IR, 12.57 µm", 100,
+     "Night temperature: rock holds heat; the band least like the others", "night"),
+    ("HRSC/MOLA DEM", "laser altimetry + stereo", 200,
+     "Slope, local relief, hillshade, flow routing, closed depressions", "dem"),
+    ("Diurnal-contrast index", "day − night, relative", 100,
+     "Separates materials inside one area; not thermal inertia", "index"),
 ]
+SPECTRUM = {"vis": "Viking: reflected sunlight, 0.4–0.7 µm",
+            "ir": "THEMIS day and night: emitted heat, 12.57 µm",
+            "axis": "wavelength (µm, log scale)",
+            "cells": "cell, to scale"}
+
+DIMENSIONS = {   # the three dimensions the correlations show, Ius Chasma (KB §18.3)
+    "matrix_head": "A   Correlation, Ius Chasma (r)",
+    "graph_head": "B   Three dimensions",
+    "nodes": [("Visible colour", "Viking R, G, B: r 0.93–0.99, one dimension"),
+              ("Day IR", "a second"),
+              ("Night IR", "a third: |r| ≤ 0.12 with every band")],
+    "edges": [("r ≈ −0.49", 0.49), ("|r| ≤ 0.12", 0.12), ("r +0.105", 0.105)],   # colour–day, colour–night, day–night
+}
+
+SCORING = {   # the classification part's vocabulary, drawn (KB §69.162; as a diagram since KB §69.185)
+    "blocks_head": "A   14 whole 15° blocks held out",
+    "blocks_note": "A map is scored only in blocks it never trained in, so a neighbouring training polygon cannot give "
+                   "the answer away.",
+    "train": "trained on",
+    "test": "held out: never trained on",
+    "matrix_head": "B   Reading the scores",
+    "rows": "held-out label",
+    "cols": "map class",
+    "classes": ["Crater", "hills", "Normal Ground"],
+    "producer": "Producer's: share of a class's held-out area the map finds",
+    "user": "User's: share of the map's class that is correct",
+    "terms": [("Overall", "share of held-out area right"),
+              ("Balanced", "mean of per-class recalls"),
+              ("κ", "0 is chance, 1 is perfect"),
+              ("Resolved", "95% interval excludes 0")],
+    "rules": "Every run's prediction and keep-or-reject rule was written before it was scored.",
+}
 
 # ------------------------------------------------------------------ figures, in talk order
 # images: ("layout", <layout name in the .aprx>, exported to final_img\ by make_final_figs.py)
@@ -104,13 +141,8 @@ FIGURES = [
          source="§14.4, §42, §63"),
     dict(section=("Building the mosaic", "Four datasets, three coordinate frames, one grid"),
          title="What was built: from four sources to the results",
-         images=[("file", r"final_img\pipeline.png")],
-         points=["Four datasets in three coordinate frames, placed once on one ±60° grid taken from the night mosaic "
-                 "(100 m and 200 m)",
-                 "From the grid: terrain derivatives, a 7-band stack, the diurnal-contrast index and automated "
-                 "candidates for channels, craters and basins",
-                 "SVM and U-Net classifiers on three label sets, each scored on whole 15° blocks it never trained on",
-                 "One ArcGIS Pro project of 63 maps and 32 layouts, every product built by a script"],
+         images=[("file", r"final_img\pipeline.png")], map_h=390,
+         points=[],                          # the diagram says it; its bullets went to the notes (KB §69.185)
          source="§28, §31.2, §38, §69.150, §69.152, §69.155"),
     dict(special="bands"),
     dict(special="correlation"),
@@ -285,76 +317,50 @@ FIGURES = [
 
 # ------------------------------------------------------------------ what the project adds: its original work and
 # findings (KB §69.163, §69.164); the same, at length and with links, is docs/contributions.md in the repository
-ORIGINAL_WORK = [   # (product, why it exists only here, what it is useful for, its limit, where it is, KB) (KB §69.164)
-    ("Co-registered ±60° stack",
-     "The four mosaics are published separately in three coordinate frames; here they share one grid, the "
-     "day–night pair never resampled",
-     "Any multi-band analysis over ±60° without redoing the co-registration, which failed four times on the global "
-     "extent",
-     "THEMIS bands are 8-bit and stretched by region: contrast, not inertia",
-     "release derivatives-2026-11-11", "§16, §18, §28"),
-    ("Landform training labels",
-     "11,921 seven-class polygons over ±60° (with 971 reviewed and 512 hand-drawn), split by whole 15° blocks",
-     "Training and fairly testing landform classifiers on the global mosaics, with the block split ready",
-     "The third set is placed by rule from the second; the classes describe terrain, not material",
-     "repository, exports/", "§69.8, §69.56, §69.150"),
-    ("Scored crater and drainage candidates",
-     "465,354 closed depressions and 969,822 routed segments, each scored against the Robbins database or the "
-     "mapped valleys",
-     "A measured baseline that DEM-only crater or channel detection must beat",
-     "Prompts, not inventories: below ~5 km most depressions are not craters",
-     "release data-2026-11-12", "§53.4, §53.6, §69.50"),
-    ("Athabasca and Ius review layers",
-     "86 lava-flow margins traced on CTX at Athabasca Valles (1,476 km); 202 channels and 381 crater rims accepted "
-     "in review",
-     "Starting geometry for mapping the Athabasca flood lava more finely than the 1:20 M geologic map",
-     "The margins were traced and re-read by an automated process; no analyst has checked them",
-     "repository, exports/", "§69.52, §69.105, §69.152"),
-    ("Trained models and the scripts",
-     "Fourteen deep-learning models and the scripts that rebuild every product from the public sources",
-     "Pre-trained starting points, and a tested recipe for the three-frame and 180° problems",
-     "The lead U-Net: 49.6% on random points, 87.6% on polygons",
-     "release data-2026-11-12; build/", "§54, §69.81, §69.130"),
+LAYOUTS = r"..\..\Mars Project\Global60\layouts" + "\\"      # the full layout sheets, cut to their map frames
+
+ORIGINAL_WORK = [   # the five original products as a catalogue, one tile each (KB §69.164; drawn since KB §69.185,
+    # the audiences of KB §69.167 on the tiles): thumb is (image under build\, crop box in source pixels)
+    dict(product="Co-registered ±60° stack", hero="4 sources, 1 grid",
+         thumb=(LAYOUTS + "23_terrain_bands.png", (250, 262, 640, 490)),
+         user="Mars landform mappers",
+         limit="THEMIS bands: contrast, not inertia",
+         where="release derivatives-2026-11-11", kb="§16, §18, §28"),
+    dict(product="Landform training labels", hero="11,921 polygons",
+         thumb=(r"final_img\dark\20_labels_v3.png", (20, 650, 1000, 1110)),
+         user="Classifier builders and evaluators",
+         limit="Terrain classes, not material",
+         where="repository, exports/", kb="§69.8, §69.56, §69.150"),
+    dict(product="Scored crater and drainage candidates", hero="465,354 depressions",
+         thumb=(r"final_img\dark\11_global60_depressions__map.png", (300, 40, 1100, 530)),
+         user="Crater-detection researchers",
+         limit="Prompts, not inventories, below ~5 km",
+         where="release data-2026-11-12", kb="§53.4, §53.6, §69.50"),
+    dict(product="Athabasca and Ius review layers", hero="86 lava margins, 1,476 km",
+         thumb=(r"final_img\dark\14_validation.png", (60, 60, 900, 590)),
+         user="Athabasca and Elysium geologists",
+         limit="No analyst has checked them",
+         where="repository, exports/", kb="§69.52, §69.105, §69.152"),
+    dict(product="Trained models and the scripts", hero="14 models, 274 scripts",
+         thumb=(r"final_img\dark\17c_unet_v3_provinces__map.png", (400, 40, 1200, 580)),
+         user="Teachers, students, anyone rebuilding",
+         limit="The lead U-Net: 49.6% on random points",
+         where="release data-2026-11-12; build/", kb="§54, §69.81, §69.130"),
 ]
 
 NOT_ORIGINAL = ("Not original: the four source mosaics, the reference data (Robbins, the geologic map, TES) and "
-                "standard derivatives such as slope and hillshade, which any GIS makes from the public DEM.")
-
-ORIGINAL_FINDINGS = [   # (head, text); the (§…) go to the speaker notes
-    ("Do not read the THEMIS mosaics as inertia",
-     "Every region is stretched to the same mean and spread: dusty and rocky provinces differ by 47.67 DN in Viking "
-     "red and by less than one DN in either THEMIS mosaic (§24.1, §28.10)."),
-    ("Viking colour tracks calibrated inertia",
-     "Across ±60° Viking red gives r −0.36 against TES thermal inertia; the THEMIS night mosaic only |r| ≈ 0.1, and "
-     "only inside 15° blocks (§43.1)."),
-    ("A benchmark for DEM-only crater detection",
-     "Closed depressions ≥ 5 km: 63.2% precision and 52.4% recall against Robbins; recall 83.1% on fresh rims, 38.4% "
-     "on degraded ones (§53.4, §69.45)."),
-    ("DEM drainage does not find valley networks",
-     "89.8% of 969,822 routed segments lie under 2°; 2.8% of the larger ones' length meets a mapped valley, less than "
-     "a rotated valley map's 3.3% (§53.6, §69.50)."),
-    ("Landform maps need spatial baselines",
-     "Each pixel's nearest training polygon scores 83.2%, above the per-pixel SVM's 73.8%; slope and relief alone "
-     "give 71.1% of the map its class (§69.35, §69.149)."),
-    ("Polygon scores overstate a map",
-     "The lead U-Net scores 87.6% on held-out polygons but 49.6% on random points (§69.53, §69.55, §69.81)."),
-]
+                "standard derivatives such as slope and hillshade.")
 
 ORIGINAL_PART = ("What the project leaves", "Original data and findings: what exists only here, and what each is good for")
-
-LAYOUTS = r"..\..\Mars Project\Global60\layouts" + "\\"      # the full layout sheets, cut to their map frames
 
 ORIGINAL_SLIDES = [   # the original products shown, after the overview table; figure_slide's keys, crop in source pixels
     dict(title="The co-registered stack: the traps solved once",
          images=[("file", LAYOUTS + "23_terrain_bands.png")], crop=[(60, 212, 1575, 500)],
          points=["Shown: slope and local relief over ±60° at 200 m, two of the stack's seven bands, from the same grid "
                  "as the Viking and THEMIS bands",
-                 "Three frames reconciled: THEMIS on a 180° meridian, Viking on 0°, the DEM in geographic degrees, all "
-                 "placed on one grid taken from the night mosaic",
                  "Day and night IR never resampled; the DEM lands on its native 200 m to within 10 µm",
                  "The DEM's bad last column at 180° found and patched (no data in 24,335 of 35,565 rows), and every "
-                 "product redone along it",
-                 "ArcGIS Composite Bands failed four times on the global extent; on bounded extents it took 8.8 s"],
+                 "product redone along it"],
          source="§18, §28.1, §28.2, §54, §69.150"),
     dict(title="The training labels: a ready test set for landform classifiers",
          images=[("file", r"final_img\20_labels_v3.png")], side_h=330,
@@ -418,61 +424,23 @@ FINDING_SLIDES = [   # findings shown with their picture, after the findings car
          source="§56.1, §69.149"),
 ]
 
-AUDIENCES = [   # (who, what they can use and for what): one card each (KB §69.167)
-    ("Mars landform mappers",
-     "The stack and the labels: classify ±60° without redoing the co-registration, and test on the block split."),
-    ("Crater-detection researchers",
-     "465,354 scored depressions with recall by rim state: a DEM-only baseline to beat, scored the same way."),
-    ("Athabasca and Elysium geologists",
-     "The 86 margins traced on CTX and the crater density on lAv (1,122 per million km²): a start on a finer lava map."),
-    ("Thermal-infrared users",
-     "For thermal inertia, the night band ranks materials within about 10 km."),
-    ("Classifier evaluators",
-     "A worked case of polygon scores overstating a map (87.6% against 49.6%), and of a nearest-polygon baseline "
-     "beating a per-pixel SVM."),
-    ("Teachers and students",
-     "A complete GIS project from public data, scripted end to end with every number traced: a template for "
-     "remote-sensing coursework."),
-]
-
-RECORD = [   # (head, text): what makes the record traceable, one card each (KB §69.167)
-    ("274 scripts",
-     "Every product is made by a script, none by hand: the rasters, the 63 maps and 32 layouts, the charts, the "
-     "paper and this deck."),
-    ("A knowledge base",
-     "Every result in a numbered section, tagged verified or open; the paper's source cites the section beside each "
-     "number."),
-    ("Logs as data",
-     "Every run's log and its scores kept as JSON; the charts and the paper read their numbers from them."),
-    ("Predictions written first",
-     "Each test's predictions and decision rule were written before it ran, and the ones that failed are reported."),
-    ("Checked automatically",
-     "A script checks every number in the paper and the deck against the record; on each push CI compiles the paper "
-     "and checks links, syntax and sizes."),
-    ("Checksummed releases",
-     "Every release file has its SHA-256 checksum, and restore.py checks each one as it rebuilds the drive."),
-]
-
-USING = [   # (head, text): how to get and use the original work, one card each
-    ("Get it",
-     "The rasters are in four GitHub releases (data-2026-11-12, 14.0 GB, two derivatives releases and "
-     "final-2026-11-29); restore.py "
-     "downloads, rejoins and checks them. Labels and vectors are in the repository."),
-    ("Read it",
-     "GeoTIFFs and a GeoPackage: QGIS and GDAL read every file, no ArcGIS needed. Pixel value is the class code, 1–7; "
-     "255 is no class."),
-    ("Mind the frame",
-     "Equidistant cylindrical on the Mars sphere (R = 3,396,190 m), central meridian 180°. Assume 0° and every "
-     "feature lands half a planet away."),
-    ("Rebuild it",
-     "Every product is made by a script in build/ from the four public mosaics; the knowledge base gives each number "
-     "its section."),
-    ("Trust it where scored",
-     "Each map carries its held-out score and its limit; per-block scores show where the lead maps hold (the U-Net's "
-     "lowest block: 67.5%)."),
-    ("Reuse and cite it",
-     "Data under CC BY 4.0, scripts under MIT; CITATION.cff gives the citation for the release and the paper."),
-]
+GET_IT = {   # how to get, read and check the original work, on one slide (KB §69.167; merged 12-01, KB §69.185)
+    "url": "https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data",
+    "url_text": "github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data",
+    "releases": ["data-2026-11-12 · 14.0 GB", "two derivatives releases", "final-2026-11-29"],
+    "restore": "restore.py downloads, rejoins and checks them",
+    "facts": [("Read it", "GeoTIFFs and a GeoPackage; QGIS and GDAL read every file. Pixel value = class code 1–7, "
+                          "255 = none."),
+              ("Mind the frame", "Equidistant cylindrical, central meridian 180°. Assume 0° and every feature lands "
+                                 "half a planet away."),
+              ("Reuse it", "Data CC BY 4.0, scripts MIT; CITATION.cff cites the release and the paper.")],
+    "record_head": "Every number can be checked",
+    "record": [("274 scripts", "make every raster, map, chart, the paper and this deck"),
+               ("Knowledge base", "every result in a numbered section"),
+               ("Predictions first", "each test's rule written before it ran"),
+               ("Checked by script", "every number in paper and deck; CI on each push"),
+               ("SHA-256 releases", "restore.py checks every file")],
+}
 
 APPENDIX = [   # backup slides after the bibliography: the slides cut from the talk on 11-28 (KB §69.161), taken
     # from the committed final.py by script with plain titles (KB §69.168); figure_slide's keys
@@ -498,47 +466,39 @@ APPENDIX = [   # backup slides after the bibliography: the slides cut from the t
     {'title': 'What lifted the U-Net: the retrainings set out first', 'images': [('file', 'final_img\\extra_runs.png')], 'map_h': 262, 'points': ['Balanced: cut pieces alone 78.1%, added polygons alone 77.6%, both 84.7%, neither 56.9%; each half gives part, together most', "Added polygons alone score highest by accuracy (89.3%) but lose hills (−37.4 points) and lava tube (−38.6): most of their hills are the rule's", 'Without the thermal bands 81.2% against 87.5%, not resolved by block; almost all of it apron in the Tharsis block read as edifice', "Trained a second time: 86.8% (score within a point), but edifice on 8.7% of the windows against 16.3%: the class areas are one training's", 'Squares on the extra edifice, at a normal learning rate: 88.5%, edifice 6.7% against 15.4%, but Crater halved: a test'], 'source': '§69.86, §69.88, §69.91, §69.93, §69.106, §69.125, §69.126'},
 ]
 
-LIMITS = [   # (head, text); the (§…) go to the speaker notes
-    ("The thermal mosaics are uncalibrated",
-     "8-bit and stretched region by region, so they hold no thermal inertia; against TES, |r| ≈ 0.1 inside 15° blocks. "
-     "Thermal adds 1.3–2.0 points overall, none by balanced accuracy (§24, §43.1, §56, §69.18)."),
-    ("The classes are terrain classes",
-     "Slope and relief alone give 71.1% of the four-class map its class; 'lava tube' marks volcano flanks, not lava "
-     "plains; on material labels Viking colour carries the signal (§40.1, §43.2, §69.133, §69.149)."),
-    ("Seven classes cost the original four",
-     "Both seven-class maps score below the four-class maps on the original four classes; the SVM draws fluvial "
-     "channel over 31.9% of ±60° (§68.2, §69.24, §69.81)."),
-    ("Closed depressions are not a crater count",
-     "Below ~5 km most are not catalogued craters, and breached craters are invisible; the Robbins database remains "
-     "the crater reference (§26.3, §53.4)."),
-    ("Channels follow the DEM",
-     "89.8% of routed channels lie under 2° and meet mapped valleys no more often than a rotated valley map; stream "
-     "order is a setting (§25.1, §47.4, §54.4, §69.50)."),
-    ("The review is partial",
-     "3,791 of 9,287 candidates reviewed; the 86 lava margins were traced and re-read by an automated process, and no "
-     "analyst has checked them (§69.33, §69.52, §69.55, §69.105)."),
-    ("The held-out blocks were used three times",
-     "By the four-class, seven-class and third-label-set models, so later gains are not fresh tests; on two other sets "
-     "of 14 blocks the U-Net scores 86.6% and 85.4% (§66.5, §69.49, §69.84, §69.96)."),
-    ("Polygon scores flatter most maps",
-     "Polygons sit where a class is clear; the probability sample shows by how much, but its automated labels failed "
-     "their check, so unbiased accuracies need an analyst (§69.53, §69.55, §69.82)."),
+LIMITS = [   # (number, head, text); the (§…) go to the speaker notes. Eight became six on 12-01 (KB §69.185)
+    ("|r| ≈ 0.1", "The thermal mosaics are uncalibrated",
+     "8-bit and stretched region by region: contrast, not inertia; against TES |r| ≈ 0.1 inside 15° blocks "
+     "(§24, §43.1, §56, §69.18)."),
+    ("71.1%", "The classes are terrain classes",
+     "Slope and relief alone give 71.1% of the four-class map its class; 'lava tube' marks volcano flanks "
+     "(§40.1, §43.2, §69.133, §69.149)."),
+    ("31.9%", "Seven classes cost the original four",
+     "Both seven-class maps lose on the original four; the SVM draws fluvial channel over 31.9% of ±60° "
+     "(§68.2, §69.24, §69.81)."),
+    ("< 5 km", "DEM candidates are prompts",
+     "Below ~5 km most closed depressions are not craters; routed channels follow the DEM, not the valleys "
+     "(§26.3, §53.4, §54.4, §69.50)."),
+    ("3,791 of 9,287", "The review is partial",
+     "3,791 of 9,287 candidates reviewed; no analyst has checked the 86 traced lava margins "
+     "(§69.33, §69.52, §69.55, §69.105)."),
+    ("87.6 → 49.6", "The scores are optimistic",
+     "The held-out blocks were used three times, and polygons sit where a class is clear: 87.6% on polygons, 49.6% "
+     "on random points (§66.5, §69.49, §69.53, §69.55, §69.82)."),
 ]
 
-CONCLUSIONS = [
-    "Four global datasets in three coordinate frames now share one co-registered grid over ±60°",
-    "Viking colour, day IR and night IR are three nearly independent dimensions, but the THEMIS mosaics carry local "
-    "contrast only: night IR ranks THEMIS inertia within 10 km tiles (ρ +0.5 to +0.6) and adds about a point on "
-    "calibrated material labels",
-    "Craters ≥ 5 km are mostly recovered as closed depressions (63.2% precision); those missed are mostly degraded or "
-    "breached",
-    "Routed channels follow the elevation model (89.8% under 2°) and meet the mapped valleys no more often than chance",
-    "The four-class map scores 66.7% balanced (73.8%, κ 0.58) on blocks it never saw; thermal adds a resolved 1.4–2.0 "
-    "points overall, none by balanced accuracy, yet without it 14.9% of the map changes class",
-    "With seven classes on a third label set a U-Net reaches 87.6% on polygons and 49.6% on a probability sample; the "
-    "SVM (39.1%) fails its rule and leads beside it; lava flows still come from the geologic map",
-    "H1 and H2 are not supported, on 1,476 km of traced lava margins and on the geologic map's own rilles",
+CONCLUSION_TILES = [   # (the number, what it says): the conclusions as six tiles (KB §69.151; drawn since KB §69.185)
+    ("1 grid", "Four datasets in three coordinate frames, co-registered over ±60°"),
+    ("+1.4–2.0", "points of overall accuracy from thermal IR; none by balanced accuracy, yet 14.9% of the map "
+                 "changes class"),
+    ("63.2%", "precision for craters ≥ 5 km found as closed depressions; the missed are degraded or breached"),
+    ("89.8%", "of routed channels lie under 2°: they follow the DEM and meet the valleys no more often than chance"),
+    ("87.6% → 49.6%", "the lead U-Net on polygons, then on a probability sample"),
+    ("H1 ✗  H2 ✗", "no lava margins Viking misses; no channel origin from gradient: lava flows come from the "
+                   "geologic map"),
 ]
+ANSWER = ("The answer: for these 8-bit, region-stretched mosaics, no. Calibrated thermal data is the test the "
+          "question deserves.")
 
 NEXT_STEPS = [
     "Continue the candidate review at both type areas and digitize breached craters by hand",
@@ -580,16 +540,19 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "The whole project on one slide. On the left, the four sources and their frames. One grid, taken from the "
         "THEMIS night mosaic, carries all of them. From it come terrain derivatives, a 7-band stack, the contrast "
         "index and automated candidates. Two classifiers are trained on three successive label sets and scored on "
-        "whole held-out blocks. On the right, the results the rest of the talk walks through.",
-    "The five layers and what each contributes":
-        "Five layers. Viking gives visible colour, not calibrated albedo. THEMIS day and night IR give temperature as "
-        "8-bit display brightness. The DEM gives slope, relief and drainage. The diurnal-contrast index is day minus "
-        "night: it separates materials inside one area but is not thermal inertia, because the THEMIS mosaics carry "
-        "no calibration to temperature; calibrated inertia comes only from TES, at about 3 km.",
+        "whole held-out blocks. On the right, the results the rest of the talk walks through. All of it is one ArcGIS"
+        " Pro project of 63 maps and 32 layouts, every product built by a script.",
+    "Five layers: two wavelengths, three cell sizes":
+        "Five layers from two parts of the spectrum. Viking records reflected sunlight: visible colour, not "
+        "calibrated albedo. THEMIS day and night IR record emitted heat at 12.57 µm, as 8-bit display brightness. The"
+        " DEM gives slope, relief and drainage. The diurnal-contrast index is day minus night: it separates materials"
+        " inside one area but is not thermal inertia, because the THEMIS mosaics carry no calibration to temperature;"
+        " calibrated inertia comes only from TES, at about 3 km. The squares show the cells to scale: 232, 200 and "
+        "100 m.",
     "Why fuse them: three independent dimensions":
-        "The case for fusing them. Across Ius Chasma the three Viking bands are one dimension (r 0.93–0.99), day IR "
-        "is a second, and night IR, nearly uncorrelated with everything else, is a third. Independent layers are "
-        "what a fused stack needs.",
+        "The case for fusing them. On the left, the correlations across Ius Chasma; on the right, what they mean. The"
+        " three Viking bands are one dimension (r 0.93–0.99), day IR is a second, and night IR, nearly uncorrelated "
+        "with everything else, is a third. Independent layers are what a fused stack needs.",
     "Where: the ±60° extent and the two type areas":
         "The analysis extent is ±60° latitude, the THEMIS night mosaic's coverage, 86.6% of the surface. Two type "
         "areas: Ius Chasma for fluvial and collapse forms, Athabasca Valles for flood lava. Orange marks the geologic "
@@ -645,10 +608,12 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
     "Part: Classification":
         "Part four: the landform maps, every one scored on labels the model never saw.",
     "How the maps are scored":
-        "How to read every score in this part. Labels are held out by whole 15° blocks. Overall accuracy weights by "
-        "area; balanced accuracy weights every class equally, so it is the harder test. Kappa corrects for chance. "
-        "Resolved means the 95% interval of a difference excludes zero. Each run had its decision rule written "
-        "before it was scored.",
+        "How to read every score in this part. On the left, the split: labels are held out by whole 15° blocks, the "
+        "14 in blue, and a map is scored only there. On the right, the scores: producer's accuracy reads along a row,"
+        " how much of a class the map finds; user's reads down a column, how much of a map class is right. Overall "
+        "accuracy weights by area; balanced accuracy weights every class equally, so it is the harder test. Kappa "
+        "corrects for chance. Resolved means the 95% interval of a difference excludes zero. Each run had its "
+        "decision rule written before it was scored.",
     "The four-class landform map at ±60°":
         "The first landform map: an SVM on 512 hand-drawn polygons in four classes, split by whole 15° blocks. "
         "Balanced accuracy is 66.7% held out, 73.8% overall. A plain baseline beats it overall: give each pixel its "
@@ -697,14 +662,14 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "calibrated inertia here. No band finds the lava contacts much above chance. What does mark the lava is the "
         "crater catalogue's density and the channels' form. So, for these 8-bit, region-stretched mosaics, the "
         "answer is no; calibrated thermal data is the next test.",
-    "Original work: what exists only here":
-        "What the project leaves that is not available anywhere else, and what each piece is good for. The "
-        "co-registered stack saves anyone working over ±60° the co-registration, which failed four times here on the "
-        "global extent. The labels are a ready training and test set for landform classifiers, split by whole blocks. "
-        "The scored candidates are a measured baseline for DEM-only detection. The Athabasca margins are a start on "
-        "mapping the flood lava finely, though no analyst has checked them. And the models and scripts rebuild "
-        "everything. Each has a stated limit. The source mosaics and standard derivatives such as slope are not "
-        "original and are not claimed.",
+    "Original work: five products, and who each is for":
+        "What the project leaves that is not available anywhere else, and who each piece is for. The co-registered "
+        "stack saves anyone working over ±60° the co-registration, which failed four times here on the global extent."
+        " The labels are a ready training and test set for landform classifiers, split by whole blocks. The scored "
+        "candidates are a measured baseline for DEM-only detection. The Athabasca margins are a start on mapping the "
+        "flood lava finely, though no analyst has checked them. And the models and scripts rebuild everything, a "
+        "template for a course. Each tile states its limit. The source mosaics and standard derivatives such as slope"
+        " are not original and are not claimed.",
     "Part: What the project leaves":
         "Part six, and a main reason the project was done: what it leaves behind that exists nowhere else, and what "
         "each piece is good for.",
@@ -731,17 +696,6 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "classes change. Without the thermal bands 17.1% of the planet changes; with slope and relief alone 28.9%, "
         "so terrain gives the map 71.1% of its classes. Yet the held-out scores barely move. The lesson for anyone "
         "testing a band's value: a held-out score is not enough, map the change.",
-    "Who can use it, and for what":
-        "Who the original work is for. Mars landform mappers get a ready stack and a fair test set. Crater-detection "
-        "work gets a scored baseline. Athabasca geologists get traced margins to refine. Thermal-infrared users get a "
-        "warning and a local use for the night mosaic. People who evaluate classifiers get a worked example of "
-        "scores that flatter. And a course gets a complete, traceable project to start from.",
-    "A traceable record: every number can be checked":
-        "The last original product is the record itself. Nothing was made by hand: 274 scripts make every raster, "
-        "map, chart, the paper and this deck. Every result sits in a numbered section of the knowledge base, every "
-        "run's scores are kept as data, and every test's prediction was written before it ran. A script checks every "
-        "number in the paper and the deck against the record, and the releases carry checksums. Anyone can check any "
-        "number in this talk.",
     "The training labels: a ready test set for landform classifiers":
         "The labels are the most reusable product. They grew in three sets: 512 polygons drawn by hand, 971 after "
         "review with seven classes, and 11,921 placed by written rules. They come with the block split, so anyone "
@@ -759,36 +713,35 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "graded by confidence. The geologic map draws that lava at 1:20 million, so the margins are the start of a "
         "finer lava map. They were traced and re-read by an automated process; no analyst has checked them, and that "
         "check is the first next step.",
-    "Using the original work":
-        "How to use it. The rasters are in the GitHub releases, and restore.py puts them back. Any GIS reads them. "
-        "The one trap is the coordinate frame: central meridian 180°. Every product can be rebuilt from the public "
-        "mosaics, every map carries its score and its limit, and the data are free to reuse with credit.",
-    "Original findings others can use":
-        "Six findings that someone starting similar work would want first. Do not treat the global THEMIS mosaics as "
-        "inertia: they are stretched region by region. Viking colour, not THEMIS, follows calibrated inertia. "
-        "DEM-only crater detection finds about half the craters ≥ 5 km, and DEM drainage does not find the valley "
-        "networks. And for landform maps: compare against a nearest-polygon baseline, and do not trust polygon "
-        "scores alone; the lead U-Net drops from 87.6% to 49.6% on random points.",
+    "Get it, read it, check it":
+        "How to get it and how to check it. The QR code opens the repository; the rasters are in the GitHub releases,"
+        " and restore.py downloads, rejoins and checks them. Any GIS reads the files. The one trap is the coordinate "
+        "frame: central meridian 180°. Data are CC BY, scripts MIT. Along the bottom, the record: nothing was made by"
+        " hand; 274 scripts make every raster, map and chart, the paper and this deck. Every result sits in a "
+        "numbered section of the knowledge base, every test's prediction was written before it ran, a script checks "
+        "every number in the paper and the deck against the record, and the releases carry checksums. Anyone can "
+        "check any number in this talk.",
     "The hypotheses and tests: the verdicts":
-        "The verdicts in one table. H1, H2 and H3 are not supported; H4 is supported, largely through topography. "
-        "Thermal improves the classification a little, in overall accuracy only. The THEMIS pair tracks calibrated "
-        "inertia weakly and locally. Image gradients mark unit contacts faintly.",
+        "The verdicts at a glance, each with the number behind it. H1, H2 and H3 are not supported; H4 is supported, "
+        "largely through topography. Thermal improves the classification a little, in overall accuracy only. The "
+        "THEMIS pair tracks calibrated inertia weakly and locally. Image gradients mark unit contacts faintly.",
     "Limits":
-        "Eight limits, each stated in the paper. The four that matter most: the thermal mosaics are uncalibrated; "
-        "the classes are terrain classes; the held-out blocks were used three times; and polygon scores flatter the "
-        "maps.",
+        "Six limits, each stated in the paper. The two that matter most: the thermal mosaics are uncalibrated, and "
+        "the scores are optimistic, since the held-out blocks were used three times and polygons sit where a class is"
+        " clear.",
     "Conclusions":
-        "The paper's conclusions, condensed. One grid now holds all four datasets. The THEMIS mosaics carry local "
-        "contrast, not calibrated inertia. Craters are recovered above about 5 km; routed channels are the DEM's "
-        "drainage paths. The landform maps beat chance but are terrain maps, and thermal adds little to their "
-        "scores, though it changes 14.9% of the map. H1 and H2 are not supported.",
+        "The conclusions as six numbers. One grid now holds all four datasets. Thermal adds 1.4 to 2.0 points of "
+        "overall accuracy and nothing by balanced accuracy, though it changes 14.9% of the map. Craters are recovered"
+        " above about 5 km; routed channels are the DEM's drainage paths. The lead U-Net's 87.6% on polygons falls to"
+        " 49.6% on a probability sample. H1 and H2 are not supported. So, for these mosaics, the answer is no; "
+        "calibrated thermal data is the next test.",
     "What next":
-        "Five next steps, the first two cheapest: finish the review, and have an analyst check the traced margins "
+        "Five next steps, the first two cheapest: continue the review, and have an analyst check the traced margins "
         "and map rilles more finely. Then correct the seven-class maps, relabel the probability sample, and bring in "
         "calibrated thermal inertia. Every map, script and model is public in the release.",
     "Questions":
-        "Questions. The data, maps, models and scripts are in the GitHub release named on the previous slide; the "
-        "bibliography follows.",
+        "Questions. The data, maps, models and scripts are in the GitHub releases; the link and its QR code are on "
+        "the slide 'Get it, read it, check it', the sources on the two slides before this one.",
 }
 
 BIBLIOGRAPHY_SLIDES = [   # (slide title, keys of Deliverables\Final\paper\references.bib), formatted by the builder:
@@ -810,7 +763,7 @@ ABBREVIATIONS = {   # slide title -> the abbreviations first shown on it, set in
         "Stereo Camera, Mars Orbiter Laser Altimeter",
     "What was built: from four sources to the results":
         "SVM: support vector machine · U-Net: a convolutional neural network that classifies every pixel",
-    "The five layers and what each contributes":
+    "Five layers: two wavelengths, three cell sizes":
         "MDIM: Mars Digital Image Model · DEM: digital elevation model · IR: infrared",
     "Across ±60° the THEMIS mosaics carry local contrast":
         "DN: digital number, the mosaics' 8-bit brightness",
@@ -826,6 +779,3 @@ ABBREVIATIONS = {   # slide title -> the abbreviations first shown on it, set in
         "ARI: adjusted Rand index, agreement of two clusterings (0 chance, 1 identical) · d: effect size in standard "
         "deviations",
 }
-
-DATA = ("Every map, script and model: github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data, "
-        "release data-2026-11-12 (CC BY 4.0 data, MIT scripts)")

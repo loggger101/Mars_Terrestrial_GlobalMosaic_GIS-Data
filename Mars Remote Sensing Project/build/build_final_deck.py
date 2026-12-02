@@ -18,20 +18,25 @@ The figure placement, the layout tightening and the legend handling are the inte
 script so that build_interim_live.py stays untouched.
 """
 import io
+import json
+import math
 import os
 import re
 import sys
 
 import numpy as np
+import segno
+from lxml import etree
 from PIL import Image
 
 import final as F
 from mars_theme import (deck, new, blank, line, kicker, bullets, table, note, card, dot, shape, textbox, TINT, DEEP,
                         style, no_bullet, hero_image, graticule, veil, credit, footer, pill, PT, W, H, MARGIN,
-                        CONTENT_W, BODY_Y, BOTTOM, HEAD, NAVY, INK, MUTED, HAIR, BLUE, SKY, PALE, WHITE)
+                        CONTENT_W, BODY_Y, BOTTOM, HEAD, NAVY, INK, MUTED, HAIR, BLUE, SKY, PALE, WHITE, A,
+                        text_width)
 from pptx.dml.color import RGBColor
 from pptx.enum.dml import MSO_LINE_DASH_STYLE
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu
 
@@ -381,34 +386,373 @@ def issue_cards(s, items, cols, top, h, size):
         style(p.add_run(), size, color=INK).text = body
 
 
-def data_slides(prs, group):
-    """The bands table and the correlation slide, as the interim draws them (build_interim_live.py lines 426-452)."""
-    s = new(prs, "The five layers and what each contributes", group)
-    table(s, ["Band or product", "Wavelength", "Cell", "What it contributes"],
-          [[c.replace("r −", "r −").replace("| ≤ ", "| ≤ ") for c in r]
-           for r in F.BANDS],                                             # "r −0.49" and "|r| ≤ 0.12" unbroken
-          widths=[2.4, 2.25, 0.75, 5.6], size=14, row_h=60 * PT, bold_first=True)
+# ------------------------------------------------------------ drawn slides: a picture where a table or cards stood
+# (KB §69.185). Native shapes, so they stay sharp and on the deck's palette; every word and number from final.py.
+NO, YES, PART = RGBColor(0xF0, 0x7A, 0x5E), RGBColor(0x5C, 0xC5, 0x8A), RGBColor(0xE8, 0xB6, 0x4C)
+STATUS = {"no": (NO, "✗"), "yes": (YES, "✓"), "part": (PART, "◐")}   # a verdict: colour, glyph and word, never colour alone
+LAYER = {"vis": RGBColor(0xE3, 0xB3, 0x7A), "day": RGBColor(0xF2, 0x99, 0x4A), "night": RGBColor(0x6F, 0xA8, 0xDC),
+         "dem": RGBColor(0x7C, 0xC4, 0x9A), "index": RGBColor(0xB8, 0x9B, 0xE0)}
+GREY = mix(TINT, MUTED, 0.25)                # trained-on blocks: dim, so the held-out ones stand out
+EMPTY = mix(NAVY, TINT, 0.45)
+RAINBOW = [(0, "7F4FE0"), (20, "3D7BFF"), (45, "39C06A"), (65, "F2D53C"), (82, "F08A2C"), (100, "E0413A")]
 
-    s = new(prs, "Why fuse them: three independent dimensions", group)
-    c = F.CORRELATION
-    rows = [[b] + [("%+.3f" % v).replace("-", MINUS) if v != 1 else "1" for v in r]
-            for b, r in zip(c["bands"], c["r"])]
-    t = table(s, ["Ius Chasma, r"] + c["bands"], rows, widths=[1.6] + [1.0] * 5, size=14, row_h=40 * PT,
-              bold_first=True)
-    for i, r in enumerate(c["r"], 1):            # each cell shaded by |r|, one hue: the pale cells are independent
-        for j, v in enumerate(r, 1):
-            cell, run = t.cell(i, j), t.cell(i, j).text_frame.paragraphs[0].runs[0]
-            cell.fill.solid()
-            if i == j:
-                cell.fill.fore_color.rgb, run.font.color.rgb = HAIR, MUTED
-            else:
-                k = abs(v) ** 1.2
-                cell.fill.fore_color.rgb = mix(TINT, BLUE, k)
-                run.font.color.rgb = WHITE if k > 0.55 else (SKY if abs(v) < 0.2 else INK)
-                run.font.bold = abs(v) < 0.2
-    note(s, c["takeaway"], 372 * PT, size=14)
-    note(s, "Each cell is shaded by the strength of the correlation: the brighter, the more the two bands repeat "
-            "each other.", 412 * PT, size=11)
+
+def rule(s, x1, y1, x2, y2, color, width=1.0, dash=False, arrow=False):
+    """A straight line in pt-scaled EMU; arrow: a triangle at its end."""
+    c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Emu(int(x1)), Emu(int(y1)), Emu(int(x2)), Emu(int(y2)))
+    c.line.color.rgb = color
+    c.line.width = Emu(int(width * PT))
+    if dash:
+        c.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+    if arrow:
+        etree.SubElement(c.line._get_or_add_ln(), "{%s}tailEnd" % A, type="triangle", w="med", len="med")
+    return c
+
+
+def outline(s, x, y, w, h, color, width=1.5, dash=False):
+    sh = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, h, None, round_=0.08)
+    sh.line.fill.solid()
+    sh.line.fill.fore_color.rgb = color
+    sh.line.width = Emu(int(width * PT))
+    if dash:
+        sh.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+    return sh
+
+
+def gradient(sh, stops, angle=0):
+    """A linear gradient fill: stops are (percent, hex)."""
+    spPr = sh._element.spPr
+    for tag in ("noFill", "solidFill", "gradFill"):
+        for el in spPr.findall("{%s}%s" % (A, tag)):
+            spPr.remove(el)
+    g = etree.Element("{%s}gradFill" % A, rotWithShape="1")
+    lst = etree.SubElement(g, "{%s}gsLst" % A)
+    for pos, hexc in stops:
+        etree.SubElement(etree.SubElement(lst, "{%s}gs" % A, pos=str(int(pos * 1000))), "{%s}srgbClr" % A, val=hexc)
+    etree.SubElement(g, "{%s}lin" % A, ang=str(angle * 60000), scaled="0")
+    spPr.find("{%s}prstGeom" % A).addnext(g)
+    return sh
+
+
+def say(sh, text, size, color=NAVY, bold=True, align=PP_ALIGN.CENTER, font=None):
+    """Text inside a shape, centred both ways."""
+    tf = sh.text_frame
+    tf.margin_left = tf.margin_right = Emu(4 * PT)
+    tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.word_wrap = True
+    p = tf.paragraphs[0]
+    p.alignment = align
+    no_bullet(p)
+    style(p.add_run(), size, bold=bold, color=color, **({"font": font} if font else {})).text = text
+    return sh
+
+
+def middle(s, x, y, w, h, text, size, color=INK, bold=False):
+    """One paragraph, vertically centred in its box."""
+    tf = textbox(s, x, y, w, h, anchor=MSO_ANCHOR.MIDDLE)
+    p = tf.paragraphs[0]
+    no_bullet(p)
+    style(p.add_run(), size, bold=bold, color=color).text = text
+    return tf
+
+
+def head(s, x, y, w, text):
+    """A panel's letter and name, as the figures' panel titles."""
+    return line(s, x, y, w, 16 * PT, text, 12, bold=True, color=SKY)
+
+
+def thumb(path, box, w, h):
+    """A picture cut to box and then to the aspect w:h about its centre, in memory like cropped()."""
+    key = "%s|thumb%s" % (path, box)
+    if key not in _TIGHT:
+        im = Image.open(path).convert("RGB").crop(box)
+        a, (iw, ih) = w / float(h), im.size
+        if iw / float(ih) > a:
+            nw = int(ih * a)
+            im = im.crop(((iw - nw) // 2, 0, (iw - nw) // 2 + nw, ih))
+        else:
+            nh = int(iw / a)
+            im = im.crop((0, (ih - nh) // 2, iw, (ih - nh) // 2 + nh))
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        _TIGHT[key] = (buf.getvalue(), im.size)
+    return key
+
+
+def layers_slide(prs, group):
+    """The five layers: where each sits on the spectrum, its cell to scale and what it sees."""
+    title = "Five layers: two wavelengths, three cell sizes"
+    s = new(prs, title, group)
+    lo, hi = math.log10(0.25), math.log10(40.0)
+    xs = lambda um: int(MARGIN + (math.log10(um) - lo) / (hi - lo) * CONTENT_W)
+    ax, top = 214 * PT, 150 * PT
+    for a, b, name in ((0.38, 0.75, "VISIBLE"), (7.0, 15.0, "THERMAL INFRARED")):
+        shape(s, MSO_SHAPE.RECTANGLE, xs(a), top, xs(b) - xs(a), ax - top, TINT)
+        line(s, xs(a) + 5 * PT, top + 4 * PT, xs(b) - xs(a), 12 * PT, name, 8.5, bold=True, color=MUTED, spacing=1.2)
+    by, bh = 178 * PT, 24 * PT
+    gradient(shape(s, MSO_SHAPE.RECTANGLE, xs(0.4), by, xs(0.7) - xs(0.4), bh, WHITE), RAINBOW)
+    for k, key in enumerate(("day", "night")):
+        shape(s, MSO_SHAPE.RECTANGLE, xs(12.1), by + k * bh // 2, xs(13.0) - xs(12.1), bh // 2, LAYER[key])
+    line(s, xs(0.4), 124 * PT, 340 * PT, 18 * PT, F.SPECTRUM["vis"], 13, bold=True, color=WHITE)
+    line(s, RIGHT - 360 * PT, 124 * PT, 360 * PT, 18 * PT, F.SPECTRUM["ir"], 13, bold=True, color=WHITE,
+         align=PP_ALIGN.RIGHT)
+    rule(s, MARGIN, ax, RIGHT, ax, PALE, 1.25)
+    for um in (0.3, 1, 3, 10, 30):
+        rule(s, xs(um), ax, xs(um), ax + 5 * PT, PALE, 1)
+        line(s, xs(um) - 20 * PT, ax + 7 * PT, 40 * PT, 12 * PT, "%g" % um, 10, align=PP_ALIGN.CENTER, color=MUTED)
+    line(s, RIGHT - 240 * PT, ax + 21 * PT, 240 * PT, 12 * PT, F.SPECTRUM["axis"], 10, align=PP_ALIGN.RIGHT,
+         color=MUTED, italic=True)
+    top, ch, gap = 258 * PT, 240 * PT, 12 * PT
+    cw = (CONTENT_W - 4 * gap) // 5
+    for k, (name, where, cell, sees, key) in enumerate(F.LAYERS):
+        x = MARGIN + k * (cw + gap)
+        card(s, x, top, cw, ch)
+        shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x + 14 * PT, top + 14 * PT, 36 * PT, 5 * PT, LAYER[key], round_=0.5)
+        line(s, x + 14 * PT, top + 26 * PT, cw - 28 * PT, 36 * PT, name, 14, bold=True, color=WHITE)
+        line(s, x + 14 * PT, top + 64 * PT, cw - 28 * PT, 14 * PT, where, 11.5, color=SKY)
+        side, base = int(cell * 0.2 * PT), top + 138 * PT      # 232 m is 46 pt: the cells to scale
+        sq = shape(s, MSO_SHAPE.RECTANGLE, x + 14 * PT, base - side, side, side, LAYER[key])
+        if key == "vis":
+            gradient(sq, RAINBOW, angle=45)
+        lx = x + 14 * PT + side + 10 * PT
+        line(s, lx, base - 32 * PT, 90 * PT, 16 * PT, "%d m" % cell, 14, bold=True, color=WHITE)
+        line(s, lx, base - 14 * PT, 90 * PT, 12 * PT, F.SPECTRUM["cells"], 9.5, color=MUTED)
+        line(s, x + 14 * PT, base + 12 * PT, cw - 28 * PT, 84 * PT, sees, 13, color=INK)
+    speak(s, title, "§3, §18.3, §20, §24.1")
+
+
+def dimensions_slide(prs, group):
+    """The Ius correlations as a matrix, and the three dimensions they make as a graph whose lines are as thick
+    as the correlation."""
+    title = "Why fuse them: three independent dimensions"
+    s = new(prs, title, group)
+    c, D = F.CORRELATION, F.DIMENSIONS
+    names = c["bands"]
+    head(s, MARGIN, BODY_Y, 400 * PT, D["matrix_head"])
+    cell, g = 62 * PT, 3 * PT
+    x0, y0 = MARGIN + 86 * PT, BODY_Y + 48 * PT
+    for j in range(4):
+        line(s, x0 + j * (cell + g), y0 - 20 * PT, cell, 14 * PT, names[j], 11, bold=True, align=PP_ALIGN.CENTER,
+             color=PALE)
+    for i in range(1, 5):
+        y = y0 + (i - 1) * (cell + g)
+        line(s, MARGIN, y + cell // 2 - 8 * PT, 80 * PT, 16 * PT, names[i], 11, bold=True, align=PP_ALIGN.RIGHT,
+             color=PALE)
+        for j in range(i):
+            v = c["r"][i][j]
+            k = abs(v) ** 1.2
+            sh = shape(s, MSO_SHAPE.RECTANGLE, x0 + j * (cell + g), y, cell, cell, mix(TINT, BLUE, k))
+            say(sh, ("%+.3f" % v).replace("-", MINUS), 13, bold=abs(v) < 0.2,
+                color=WHITE if k > 0.55 else (SKY if abs(v) < 0.2 else INK))
+    note(s, "Brighter cells: the two bands repeat each other.", y0 + 4 * (cell + g) + 4 * PT, size=11, w=360 * PT)
+    head(s, 470 * PT, BODY_Y, 400 * PT, D["graph_head"])
+    pos = [(580, 215, 128), (830, 215, 100), (700, 385, 100)]   # centre x, y and diameter (pt): colour, day, night
+    for (a, b), (text, r) in zip(((0, 1), (0, 2), (1, 2)), D["edges"]):
+        (x1, y1, _), (x2, y2, _) = pos[a], pos[b]
+        rule(s, x1 * PT, y1 * PT, x2 * PT, y2 * PT, PALE, max(1.25, 16 * r))
+        mx, my = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+        say(shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, int((mx - 40) * PT), int((my - 10) * PT), 80 * PT, 20 * PT, NAVY,
+                  round_=0.5), text, 11, color=PALE)
+    for (cx, cy, d), key, (name, _) in zip(pos, ("vis", "day", "night"), D["nodes"]):
+        say(shape(s, MSO_SHAPE.OVAL, int((cx - d / 2.0) * PT), int((cy - d / 2.0) * PT), d * PT, d * PT, LAYER[key]),
+            name, 13, color=NAVY)
+    subs = [n[1] for n in D["nodes"]]
+    line(s, 470 * PT, 288 * PT, 128 * PT, 34 * PT, subs[0], 11.5, align=PP_ALIGN.RIGHT, color=MUTED)
+    line(s, 770 * PT, 272 * PT, 120 * PT, 16 * PT, subs[1], 11.5, align=PP_ALIGN.CENTER, color=MUTED)
+    line(s, 760 * PT, 370 * PT, RIGHT - 760 * PT, 34 * PT, subs[2], 11.5, color=MUTED)
+    note(s, c["takeaway"], 462 * PT, size=14)
+    speak(s, title, "§18.3, §28.10")
+
+
+def data_slides(prs, group):
+    """The bands and their correlations, drawn (KB §69.185; the interim's two tables until then)."""
+    layers_slide(prs, group)
+    dimensions_slide(prs, group)
+
+
+def scoring_slide(prs, group):
+    """How every score in the classification part is read: the block split as a map, the scores as a confusion
+    matrix read by row and by column, four terms beneath (KB §69.162, drawn since KB §69.185)."""
+    S = F.SCORING
+    s = new(prs, "How the maps are scored", group)
+    split = json.load(open(os.path.join(HERE, "logs", "block_split.json"), encoding="utf-8"))["v2"]
+    test, train = set(split["test_blocks"]), set(split["train_blocks"])
+    head(s, MARGIN, BODY_Y, 440 * PT, S["blocks_head"])
+    c, g = int(17.5 * PT), int(1.2 * PT)
+    x0, y0 = MARGIN + 34 * PT, BODY_Y + 28 * PT
+    for i in range(-12, 12):                 # block "i_j": floor(lon / 15), floor(lat / 15), lon -180..180
+        for j in range(-4, 4):
+            b = "%d_%d" % (i, j)
+            fill = SKY if b in test else (GREY if b in train else EMPTY)
+            shape(s, MSO_SHAPE.RECTANGLE, x0 + (i + 12) * c + g, y0 + (3 - j) * c + g, c - 2 * g, c - 2 * g, fill)
+    for k, lat in enumerate(("60°N", "0°", "60°S")):
+        line(s, MARGIN, y0 + k * 4 * c - 6 * PT, 30 * PT, 12 * PT, lat, 9.5, align=PP_ALIGN.RIGHT, color=MUTED)
+    for k, lon in enumerate(("180°W", "90°W", "0°", "90°E", "180°E")):
+        line(s, x0 + k * 6 * c - 20 * PT, y0 + 8 * c + 3 * PT, 40 * PT, 12 * PT, lon, 9.5, align=PP_ALIGN.CENTER,
+             color=MUTED)
+    ly = y0 + 8 * c + 22 * PT
+    for k, (fill, text) in enumerate(((SKY, S["test"]), (GREY, S["train"]))):
+        x = x0 + k * 210 * PT
+        shape(s, MSO_SHAPE.RECTANGLE, x, ly + 1 * PT, 12 * PT, 12 * PT, fill)
+        line(s, x + 18 * PT, ly, 190 * PT, 14 * PT, text, 11, color=INK)
+    line(s, x0, ly + 24 * PT, 24 * c, 40 * PT, S["blocks_note"], 13, color=INK)
+
+    rx, m = 548 * PT, 46 * PT
+    head(s, rx, BODY_Y, RIGHT - rx, S["matrix_head"])
+    mx0, my0 = rx + 92 * PT, BODY_Y + 66 * PT
+    line(s, mx0, BODY_Y + 24 * PT, 3 * m, 12 * PT, S["cols"] + "  →", 10, bold=True, align=PP_ALIGN.CENTER,
+         color=MUTED)
+    line(s, rx - 10 * PT, my0 - 20 * PT, 98 * PT, 12 * PT, S["rows"] + "  ↓", 10, bold=True, align=PP_ALIGN.RIGHT,
+         color=MUTED)
+    for k, name in enumerate(S["classes"]):
+        line(s, mx0 + k * m, BODY_Y + 40 * PT, m, 24 * PT, name, 9.5, align=PP_ALIGN.CENTER, color=PALE)
+        line(s, rx - 18 * PT, my0 + k * m + m // 2 - 7 * PT, 98 * PT, 14 * PT, name, 10.5, align=PP_ALIGN.RIGHT,
+             color=PALE)
+        for j in range(3):
+            sh = shape(s, MSO_SHAPE.RECTANGLE, mx0 + j * m + 2 * PT, my0 + k * m + 2 * PT, m - 4 * PT, m - 4 * PT,
+                       BLUE if j == k else TINT)
+            if j == k:
+                say(sh, "✓", 14, color=WHITE)
+    outline(s, mx0 - 3 * PT, my0 - 1 * PT, 3 * m + 6 * PT, m + 2 * PT, SKY, 2)
+    outline(s, mx0 - 1 * PT, my0 - 5 * PT, m + 2 * PT, 3 * m + 10 * PT, PALE, 1.75, dash=True)
+    line(s, mx0 + 3 * m + 12 * PT, my0 - 2 * PT, RIGHT - (mx0 + 3 * m + 12 * PT), 60 * PT, S["producer"], 11.5,
+         bold=True, color=SKY)
+    line(s, mx0 - 1 * PT, my0 + 3 * m + 12 * PT, RIGHT - mx0, 34 * PT, S["user"], 11.5, bold=True, color=PALE)
+
+    ty, gap = 394 * PT, 12 * PT
+    tw = (CONTENT_W - 3 * gap) // 4
+    for k, (term, text) in enumerate(S["terms"]):
+        x = MARGIN + k * (tw + gap)
+        card(s, x, ty, tw, 54 * PT)
+        line(s, x + 14 * PT, ty + 8 * PT, tw - 28 * PT, 18 * PT, term, 14, bold=True, color=SKY)
+        line(s, x + 14 * PT, ty + 29 * PT, tw - 28 * PT, 18 * PT, text, 12.5, color=INK)
+    note(s, S["rules"], ty + 68 * PT, size=13)
+    speak(s, "How the maps are scored", "§31.3, §55.3, §57, §69.18, §69.41, §69.44")
+
+
+def verdict_slide(prs, group):
+    """The hypotheses and tests as a board: the claim, the verdict as a coloured chip with its glyph and word, and
+    the number behind it (KB §69.185; a table until then)."""
+    title = "The hypotheses and tests: the verdicts"
+    s = new(prs, title, group)
+    n, gap = len(F.HYPOTHESES), 6 * PT
+    rh = int((BOTTOM - 8 * PT - BODY_Y - (n - 1) * gap) / n)
+    for k, (hid, claim, _, _) in enumerate(F.HYPOTHESES):
+        kind, word, why = F.VERDICTS[hid]
+        color, glyph = STATUS[kind]
+        y = BODY_Y + k * (rh + gap)
+        card(s, MARGIN, y, CONTENT_W, rh)
+        dot(s, MARGIN + 12 * PT, y + (rh - 30 * PT) // 2, 30 * PT, hid, fill=color, size=10.5)
+        middle(s, MARGIN + 56 * PT, y, 292 * PT, rh, claim, 14, color=WHITE)
+        say(shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN + 360 * PT, y + (rh - 26 * PT) // 2, 130 * PT, 26 * PT,
+                  color, round_=0.5), glyph + "  " + word, 12)
+        middle(s, MARGIN + 506 * PT, y, CONTENT_W - 522 * PT, rh, why, 12.5)
+    speak(s, title, "; ".join("%s %s" % (r[0], r[3]) for r in F.HYPOTHESES))
+
+
+def limits_slide(prs, group):
+    """Six limits, each card led by the number that sets it (KB §69.185; text cards until then)."""
+    s = new(prs, "Limits", group)
+    gap = 14 * PT
+    cw, ch = (CONTENT_W - gap) // 2, int((BOTTOM - BODY_Y - 2 * gap) / 3)
+    nw = 142 * PT
+    for k, (num, h, body) in enumerate(F.LIMITS):
+        x, y = MARGIN + (k % 2) * (cw + gap), BODY_Y + (k // 2) * (ch + gap)
+        card(s, x, y, cw, ch)
+        middle(s, x + 16 * PT, y, nw - 16 * PT, ch, num, 20, color=SKY).paragraphs[0].runs[0].font.name = HEAD
+        rule(s, x + nw, y + 16 * PT, x + nw, y + ch - 16 * PT, HAIR, 1.25)
+        tf = textbox(s, x + nw + 16 * PT, y + 14 * PT, cw - nw - 32 * PT, ch - 24 * PT)
+        p = tf.paragraphs[0]
+        no_bullet(p)
+        style(p.add_run(), 15, bold=True, color=SKY).text = h
+        p = tf.add_paragraph()
+        no_bullet(p)
+        p.space_before = Emu(3 * PT)
+        style(p.add_run(), 13.5, color=INK).text = KB_REF.sub("", body).rstrip(".") + "."
+    speak(s, "Limits", "; ".join("%s %s" % (h, ", ".join(KB_REF.findall(body))) for _, h, body in F.LIMITS))
+
+
+def conclusions_slide(prs, group):
+    """The conclusions as six numbers, each with what it says, and the answer beneath (KB §69.185)."""
+    s = speak(new(prs, "Conclusions", group), "Conclusions", "§69.151 and the paper's Conclusions")
+    gap = 14 * PT
+    tw, th = (CONTENT_W - 2 * gap) // 3, 150 * PT
+    for k, (num, text) in enumerate(F.CONCLUSION_TILES):
+        x, y = MARGIN + (k % 3) * (tw + gap), BODY_Y + (k // 3) * (th + gap)
+        card(s, x, y, tw, th)
+        line(s, x + 18 * PT, y + 14 * PT, tw - 36 * PT, 44 * PT, num, 32, font=HEAD, color=SKY)
+        line(s, x + 18 * PT, y + 66 * PT, tw - 36 * PT, th - 74 * PT, text, 14, color=INK)
+    ay = BODY_Y + 2 * (th + gap)
+    band = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN, ay, CONTENT_W, BOTTOM - ay, mix(TINT, BLUE, 0.55),
+                 round_=0.12)
+    say(band, F.ANSWER, 16, color=WHITE, align=PP_ALIGN.LEFT)
+    band.text_frame.margin_left = band.text_frame.margin_right = Emu(22 * PT)
+
+
+def catalogue_slide(prs, kick):
+    """The original products as a catalogue: a picture, the product, its number, who it is for, its limit and where
+    it is (KB §69.164, §69.167; one slide for the table and the audiences' cards since KB §69.185)."""
+    title = "Original work: five products, and who each is for"
+    s = new(prs, title, kick)
+    n, gap = len(F.ORIGINAL_WORK), 12 * PT
+    tw, th = (CONTENT_W - (n - 1) * gap) // n, 360 * PT
+    ih = tw * 9 // 10
+    for k, p in enumerate(F.ORIGINAL_WORK):
+        x, y = MARGIN + k * (tw + gap), BODY_Y
+        card(s, x, y, tw, th)
+        path, box = p["thumb"]
+        add_pic(s, thumb(os.path.join(HERE, path), box, tw, ih), x, y, w=tw, h=ih)
+        yy, iw = y + ih + 10 * PT, tw - 24 * PT
+        line(s, x + 12 * PT, yy, iw, 34 * PT, p["product"], 13, bold=True, color=WHITE)
+        line(s, x + 12 * PT, yy + 38 * PT, iw, 40 * PT, p["hero"], 16, font=HEAD, color=SKY)
+        line(s, x + 12 * PT, yy + 82 * PT, iw, 32 * PT, "For: " + p["user"], 12, color=INK)
+        line(s, x + 12 * PT, yy + 120 * PT, iw, 30 * PT, "Limit: " + p["limit"], 11, italic=True, color=MUTED)
+        line(s, x + 12 * PT, y + th - 22 * PT, iw, 14 * PT, p["where"], 9.5, color=MUTED)
+    for sh in s.shapes:
+        if sh.shape_type == 13:
+            sh._element.nvPicPr.cNvPr.set("descr", title)
+    note(s, F.NOT_ORIGINAL, BODY_Y + th + 10 * PT, size=11)
+    speak(s, title, "; ".join("%s %s (%s)" % (p["product"], p["kb"], p["where"]) for p in F.ORIGINAL_WORK)
+          + "; §69.167")
+
+
+def get_it_slide(prs, kick):
+    """Where the work is (a QR code to the repository), how to read and reuse it, and how its numbers can be checked
+    (KB §69.167; one slide for two of cards since KB §69.185)."""
+    G = F.GET_IT
+    title = "Get it, read it, check it"
+    s = new(prs, title, kick)
+    buf = io.BytesIO()
+    segno.make(G["url"], error="m").save(buf, kind="png", scale=12, border=2, dark="#0E2841", light="#FFFFFF")
+    q = 150 * PT
+    s.shapes.add_picture(io.BytesIO(buf.getvalue()), Emu(MARGIN), Emu(BODY_Y), Emu(q), Emu(q))
+    s.shapes[-1]._element.nvPicPr.cNvPr.set("descr", "QR code: " + G["url_text"])
+    x = MARGIN + q + 24 * PT
+    line(s, x, BODY_Y + 4 * PT, RIGHT - x, 20 * PT, "Get it", 16, bold=True, color=SKY)
+    line(s, x, BODY_Y + 28 * PT, RIGHT - x, 18 * PT, G["url_text"], 15, color=WHITE)
+    cx = x
+    for r in G["releases"]:
+        w = text_width(r, 12) + 26 * PT
+        say(shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, cx, BODY_Y + 62 * PT, w, 26 * PT, TINT, round_=0.5), r, 12,
+            color=INK)
+        cx += w + 10 * PT
+    line(s, x, BODY_Y + 100 * PT, RIGHT - x, 18 * PT, G["restore"], 13, italic=True, color=MUTED)
+    fy = BODY_Y + 166 * PT
+    issue_cards(s, G["facts"], 3, fy, 92 * PT, 13)
+    ry = fy + 106 * PT
+    head(s, MARGIN, ry, 400 * PT, G["record_head"])
+    n, ag = len(G["record"]), 24 * PT
+    nw, ny, nh = (CONTENT_W - (n - 1) * ag) // n, ry + 20 * PT, BOTTOM - ry - 20 * PT
+    for k, (h, text) in enumerate(G["record"]):
+        nx = MARGIN + k * (nw + ag)
+        card(s, nx, ny, nw, nh)
+        line(s, nx + 12 * PT, ny + 9 * PT, nw - 24 * PT, 18 * PT, h, 13, bold=True, color=WHITE)
+        line(s, nx + 12 * PT, ny + 29 * PT, nw - 24 * PT, nh - 32 * PT, text, 11.5, color=INK)
+        if k:
+            rule(s, nx - ag + 5 * PT, ny + nh // 2, nx - 5 * PT, ny + nh // 2, SKY, 1.75, arrow=True)
+    speak(s, title, "§45, §57.4, §69.3, §69.42, §69.130, §69.150; README.md, docs/backup.md, CITATION.cff, "
+                    "docs/scripts.md, build/logs/, .github/workflows/")
 
 
 def title_slide(prs):
@@ -452,15 +796,6 @@ def speak(s, key, sources=None):
     return notes(s, text)
 
 
-def scoring_slide(prs, group):
-    """How every score in the classification part is read: six definitions as cards (KB §69.162)."""
-    s = new(prs, "How the maps are scored", group)
-    issue_cards(s, F.SCORING, 3, BODY_Y, 150 * PT, 14)
-    note(s, "Every score in this part is on held-out labels unless the slide says otherwise.", BODY_Y + 334 * PT,
-         size=14)
-    speak(s, "How the maps are scored", "§31.3, §55.3, §57, §69.18, §69.44")
-
-
 def divider(prs, number, head, blurb, night, kick=None):
     """A part's opening: the Ius mosaic, a veil, the part's number, name and one line (the interim's results slide).
     kick replaces "Part <number>" (the appendix's, KB §69.168)."""
@@ -477,35 +812,12 @@ def divider(prs, number, head, blurb, night, kick=None):
 
 
 def contribution_slides(prs, kick):
-    """The part on what the project leaves: its original work, what each piece is good for and its limit (a table,
-    with what is not original beneath), a slide for each product shown, the findings others can use (six cards) and
-    how to use it all (six cards) (KB §69.163–§69.165)."""
-    s = new(prs, "Original work: what exists only here", kick)
-    table(s, ["Original product", "Why it exists only here", "Useful for", "Its limit"],
-          [list(r[:4]) for r in F.ORIGINAL_WORK],
-          widths=[1.9, 3.4, 3.1, 2.7], size=12, row_h=56 * PT, bold_first=True)
-    note(s, F.NOT_ORIGINAL, BODY_Y + 350 * PT, size=12)
-    speak(s, "Original work: what exists only here",
-          "; ".join("%s %s (%s)" % (r[0], r[5], r[4]) for r in F.ORIGINAL_WORK))
-    for f in F.ORIGINAL_SLIDES:
+    """The part on what the project leaves: the products as a catalogue, a slide for each product shown, the two
+    findings with their pictures, and how to get and check it all (KB §69.163–§69.167; condensed, KB §69.185)."""
+    catalogue_slide(prs, kick)
+    for f in F.ORIGINAL_SLIDES + F.FINDING_SLIDES:
         speak(figure_slide(prs, dict(f, group=kick)), f["title"], f["source"])
-    s = new(prs, "Original findings others can use", kick)
-    items = [(head, KB_REF.sub("", body).rstrip(".") + ".") for head, body in F.ORIGINAL_FINDINGS]
-    issue_cards(s, items, 3, BODY_Y, int((BOTTOM - BODY_Y - 14 * PT) / 2), 16)
-    speak(s, "Original findings others can use",
-          "; ".join("%s %s" % (head, ", ".join(KB_REF.findall(body))) for head, body in F.ORIGINAL_FINDINGS))
-    for f in F.FINDING_SLIDES:
-        speak(figure_slide(prs, dict(f, group=kick)), f["title"], f["source"])
-    s = new(prs, "Who can use it, and for what", kick)
-    issue_cards(s, F.AUDIENCES, 3, BODY_Y, int((BOTTOM - BODY_Y - 14 * PT) / 2), 17)
-    speak(s, "Who can use it, and for what", "§42.2, §53.4, §69.45, §69.52, §69.81, §69.144")
-    s = new(prs, "Using the original work", kick)
-    issue_cards(s, F.USING, 3, BODY_Y, int((BOTTOM - BODY_Y - 14 * PT) / 2), 17)
-    speak(s, "Using the original work", "§57.4, §69.130, §69.150; README.md, docs/backup.md, CITATION.cff")
-    s = new(prs, "A traceable record: every number can be checked", kick)
-    issue_cards(s, F.RECORD, 3, BODY_Y, int((BOTTOM - BODY_Y - 14 * PT) / 2), 17)
-    speak(s, "A traceable record: every number can be checked",
-          "§45, §69.3, §69.42, §69.150; docs/scripts.md, build/logs/, .github/workflows/")
+    get_it_slide(prs, kick)
 
 
 def question_slide(prs, group):
@@ -514,11 +826,12 @@ def question_slide(prs, group):
     line(s, MARGIN, BODY_Y, CONTENT_W, 90 * PT, F.QUESTION, 19, font=HEAD, italic=True, color=INK)
     gap = 16 * PT
     cw = int((CONTENT_W - 3 * gap) / 4)
-    for i, g in enumerate(F.GOALS):
+    for i, (h, g) in enumerate(F.GOALS):     # a word or two large, one line beneath (KB §69.185)
         x = MARGIN + i * (cw + gap)
         card(s, x, 216 * PT, cw, 236 * PT)
         dot(s, x + 18 * PT, 236 * PT, 32 * PT, i + 1, size=14)
-        line(s, x + 18 * PT, 286 * PT, cw - 36 * PT, 160 * PT, g, 16, color=INK)
+        line(s, x + 18 * PT, 284 * PT, cw - 36 * PT, 30 * PT, h, 21, font=HEAD, color=WHITE)
+        line(s, x + 18 * PT, 322 * PT, cw - 36 * PT, 124 * PT, g, 15, color=INK)
 
 
 prs = deck()
@@ -555,9 +868,7 @@ for f in F.FIGURES:
     if f.get("special") == "question":
         question_slide(prs, group)
     elif f.get("special") == "bands":
-        data_slides(prs, group)
-        speak(list(prs.slides)[-2], "The five layers and what each contributes", "§3, §18.3, §20, §24.1")
-        speak(list(prs.slides)[-1], "Why fuse them: three independent dimensions", "§18.3, §28.10")
+        data_slides(prs, group)              # two slides, each with its note
     elif f.get("special") == "correlation":
         pass                                 # drawn with the bands table by data_slides
     elif f.get("special") == "scoring":
@@ -568,18 +879,9 @@ for f in F.FIGURES:
 # ------------------------------------------------------------ verdicts, limits, conclusions, next: in the last part,
 # "The answer", whose divider opens FIGURES' last entry (one divider, not two, since KB §69.161)
 
-s = new(prs, "The hypotheses and tests: the verdicts", group)
-table(s, ["", "Claim", "Verdict"], [list(r[:3]) for r in F.HYPOTHESES],
-      widths=[0.5, 3.8, 6.8], size=13, row_h=46 * PT, bold_first=True)   # 8 rows since Q6 (KB 69.132)
-speak(s, "The hypotheses and tests: the verdicts", "; ".join("%s %s" % (r[0], r[3]) for r in F.HYPOTHESES))
-
-s = new(prs, "Limits", group)
-items = [(head, KB_REF.sub("", body).rstrip(".") + ".") for head, body in F.LIMITS]
-issue_cards(s, items, 2, BODY_Y, int((BOTTOM - BODY_Y - 3 * 14 * PT) / 4), 13)
-speak(s, "Limits", "; ".join("%s %s" % (head, ", ".join(KB_REF.findall(body))) for head, body in F.LIMITS))
-
-s = speak(new(prs, "Conclusions", group), "Conclusions", "§69.151 and the paper's Conclusions")
-bullets(s, F.CONCLUSIONS, size=17, top=BODY_Y, height=BOTTOM - BODY_Y, space=14)
+verdict_slide(prs, group)
+limits_slide(prs, group)
+conclusions_slide(prs, group)
 
 # ------------------------------------------------------------ the last part: what the project leaves (KB §69.165),
 # then what next, which builds on it
@@ -594,10 +896,10 @@ n = len(F.NEXT_STEPS)
 cw = int((CONTENT_W - (n - 1) * gap) / n)
 for i, text in enumerate(F.NEXT_STEPS):
     x = MARGIN + i * (cw + gap)
-    card(s, x, BODY_Y, cw, 250 * PT)
+    card(s, x, BODY_Y, cw, 214 * PT)
     dot(s, x + 14 * PT, BODY_Y + 14 * PT, 26 * PT, i + 1, size=12)
     line(s, x + 14 * PT, BODY_Y + 50 * PT, cw - 28 * PT, 194 * PT, text, 16, color=INK)
-note(s, F.DATA, BODY_Y + 274 * PT, size=14)
+# the repository line that closed this slide is the "Get it" slide now (KB §69.185)
 
 
 # ------------------------------------------------------------ the bibliography, from the paper's own references.bib
