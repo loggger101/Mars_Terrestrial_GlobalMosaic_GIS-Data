@@ -1,15 +1,15 @@
 # Mars Global Mosaic: the talk, slide by slide
 
-Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sensing, Fall 2026. Written by `build/build_final_deck.py` from `build/final.py` each time the deck is built; edit `final.py`, not this file. About 2944 words, 21 minutes spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are not included.
+Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sensing, Fall 2026. Written by `build/build_final_deck.py` from `build/final.py` each time the deck is built; edit `final.py`, not this file. About 2966 words, 21 minutes spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are not included.
 
 | Part | Slides | Minutes spoken |
 |---|---|---|
 | Opening | 1–4 | 1.9 |
 | Building the mosaic | 5–10 | 2.5 |
-| The thermal pair | 11–14 | 1.4 |
+| The thermal pair | 11–14 | 1.3 |
 | Landforms | 15–20 | 2.5 |
 | Classification | 21–31 | 4.6 |
-| The answer | 32–36 | 1.7 |
+| The answer | 32–36 | 1.9 |
 | What the project leaves | 37–50 | 6.5 |
 
 ## Opening
@@ -28,7 +28,7 @@ The project starts from one contested landform. Athabasca Valles was read as a f
 
 **4. Athabasca Valles: lava or water?**
 
-Athabasca Valles is the lava type area. The outlined unit lAv is the geologic map's young volcanic unit, and its crater density, 1,122 per million km², is the lowest in the window, as a young surface's should be. Viking colour already tracks calibrated inertia here (r −0.55); the thermal index does not. The talk returns here at the end with the answer.
+Athabasca Valles is the lava type area, and its history is the question. It was read as a water-carved outflow channel, then as a channel draped by flood lava. The outlined unit lAv is the geologic map's young volcanic unit. Can visible and thermal infrared tell lava from water here? The talk returns here at the end with the answer.
 
 ## Building the mosaic
 
@@ -72,7 +72,7 @@ Against calibrated TES thermal inertia, Viking colour carries the planet-wide si
 
 **14. On calibrated material labels the thermal pair adds about a point**
 
-Scored directly on calibrated material labels, thermal adds about a point and passes its decision rule in 2 of 15 runs, while dropping Viking costs 8.5–26.1 points. Given map coordinates, thermal helps in no run, so where it helped it was standing in for location. Within 10 km tiles night IR does rank THEMIS inertia well (ρ +0.603 at Ius). The lead maps themselves carry little material information (Cramér's V 0.220 and 0.257).
+Scored directly on calibrated material labels, thermal adds about a point and passes its decision rule in 2 of 15 runs, while dropping Viking costs 8.5–26.1 points. Given map coordinates, thermal helps in none of 8 runs, so where it helped it was standing in for location. That night IR does rank THEMIS inertia within 10 km is a finding of its own, near the end.
 
 ## Landforms
 
@@ -116,7 +116,7 @@ The first landform map: an SVM on 512 hand-drawn polygons in four classes, split
 
 **24. Does thermal infrared improve the classification? (T1)**
 
-T1, the thermal question for classification. Leaving out the thermal bands costs 1.36 points at 200 m and 1.97 at 400 m, both resolved; by balanced accuracy the gain disappears. Thermal helps craters and hills and hurts lava tube. For the seven-class U-Net, training without thermal gives 81.2% against 87.5%, a drop not resolved by block.
+T1, the thermal question for classification. Leaving out the thermal bands costs 1.36 points at 200 m and 1.97 at 400 m, both resolved, and a second implementation finds +1.3; by balanced accuracy the gain disappears, 63.1% against 63.4%. Thermal helps craters and hills and hurts lava tube. For the seven-class U-Net, training without thermal gives 81.2% against 87.5%, a drop not resolved by block.
 
 **25. Mapped, the thermal bands change 14.9% of the map**
 
@@ -154,7 +154,7 @@ Part five: back to the question, then the verdicts, the limits and what comes ne
 
 **33. Back to Athabasca Valles: what told the lava apart**
 
-Back at Athabasca Valles. The thermal pair did not tell the lava apart: the index is uncorrelated with calibrated inertia here. No band finds the lava contacts much above chance. What does mark the lava is the crater catalogue's density and the channels' form. So, for these 8-bit, region-stretched mosaics, the answer is no; calibrated thermal data is the next test.
+Back at Athabasca Valles. The thermal pair did not tell the lava apart: the index is uncorrelated with calibrated inertia here. No band finds the lava contacts much above chance. What does mark the lava is the crater catalogue's density, lowest on the lava unit, though the automated detector reverses that order, and the channels' form, shallow on the lava. So, for these 8-bit, region-stretched mosaics, the answer is no; calibrated thermal data is the next test.
 
 **34. The hypotheses and tests: the verdicts**
 
@@ -212,7 +212,7 @@ How to get it and how to check it. The QR code opens the repository; the rasters
 
 **47. What next**
 
-Five next steps, the first two cheapest: continue the review, and have an analyst check the traced margins and map rilles more finely. Then correct the seven-class maps, relabel the probability sample, and bring in calibrated thermal inertia. Every map, script and model is public in the release.
+Five next steps, each under the limit it answers, the first two cheapest: continue the review, and have an analyst check the traced margins and map rilles more finely. Then correct the seven-class maps, relabel the probability sample, and bring in calibrated thermal inertia. Every map, script and model is public in the release.
 
 **50. Questions**
 

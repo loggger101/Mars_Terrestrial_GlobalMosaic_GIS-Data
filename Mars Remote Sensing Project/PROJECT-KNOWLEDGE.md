@@ -2,7 +2,7 @@
 
 **Owner:** Logan M Edwards · OCN 4704 Remote Sensing · Fall 2026 · Florida Tech
 **File:** `<drive>\Mars Remote Sensing Project\PROJECT-KNOWLEDGE.md` (`Z:` on the laptop, `F:` on the desktop)
-**Started:** 2026-09-18 · **Last updated:** 2026-12-01 (§69.185).
+**Started:** 2026-09-18 · **Last updated:** 2026-12-02 (§69.195).
 
 The record of what is true about this project, and the authority for every number in the plans, the
 layouts and the deliverables. How to work is `HANDOFF-DESKTOP.md`; what to do next is `NEXT-STEPS.md`.
@@ -8875,3 +8875,113 @@ At the author's "continue to make improvements to the presentation … not have 
 - **Notes:** each changed slide's note rewritten to match it, the merged slides' notes merged; the "Questions" note no longer says the bibliography follows (§69.184's open item), and "What next" says "continue the review", as the slide since §69.184.
 - **Checked:** the build's own checks (every slide has a note, every note and abbreviation is used); `verify_interim.py final.py`: all 726 numbers in this record; `tools/check_repo.py`: ALL CHECKS PASS. 66 slides: a 48-slide talk (about 21 minutes spoken, as before), the bibliography (48–49), "Questions?" (50), the appendix (51–66, its contents slide renumbered by the build). Every new or changed slide rendered through PowerPoint and read; two more passes fixed what the reading found (an orphaned "B" in a card title, held-out blocks too close in colour to the training blocks, the verdict amber reused on the scoring slide, the answer band's inner margin, captions and white bands in the catalogue's pictures, the limits' numbers crowding their rule). PDF re-exported with `render_pdf.ps1`, 66 pages, title and author as before.
 - **Docs:** `Deliverables/README.md`, `NEXT-STEPS.md` and `HANDOFF-DESKTOP.md` give 66 slides; the builder now imports `segno` (QR code), added to `docs/requirements-system.txt` and the laptop's row of `docs/environment.md` (the desktop needs `pip install segno==1.6.6` before it builds the deck); `docs/backup.md` still says 69, since it describes the copies in the release `final-2026-11-29`, which still hold §69.183's deck until the author has them replaced. Not pushed; the drive has not had §69.182–§69.185.
+
+### 69.186 The deck, a second pass: the Athabasca answer and "What next" drawn, white figures matted — 2026-12-01, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation" (12-01). All 66 slides read again in the PowerPoint export; three things still wrote what could be shown. No result or number changes; still 66 slides.
+
+- *Back to Athabasca Valles: what told the lava apart* (slide 33, five bullets until now): the type-area figure stays left; on the right each line of evidence is a row with its verdict chip (✗/✓, the verdict board's colours and glyphs) and the numbers behind it as bars, the tested one bright: thermal pair r −0.01 against Viking colour −0.64; band contacts day IR 19.7%, Viking red 14.8% against a dashed chance line at 10%; crater density 1,122 per million km² on lAv against 1,760 and 2,183 on the older units; channel form 1.4 against 10.2 m/km. The answer is a band beneath. That the automated detector reverses the crater order went to the speaker note. Data: the slide's `rows` and `answer` in `final.py` (`special="evidence"`), drawn by `evidence_slide()`.
+- *What next* (slide 47): each step now sits under the limit it answers, an outlined tile led by its number (3,791 of 9,287 reviewed; 86 margins unchecked; 31.9% fluvial channel; 87.6 → 49.6; |r| ≈ 0.1), an arrow down to the step. `NEXT_STEPS` is now (number, what it counts, step); the note says each step sits under its limit.
+- *White figures matted*: the figures left white on purpose (make_final_dark.py: 21, 22, map_agreement_v3, maps_on_units, pipeline) had their page edge cut straight against the navy. `add_pic()` now puts any light-ground figure (corner pixel above 235) on a white rounded mat 6 pt wide, and leaves the mat room below it and in a stack (slides 6, 25, 43, 45, 54).
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 737 numbers in this record; `tools/check_repo.py`: ALL CHECKS PASS; the changed slides and a contact sheet of all 66 rendered through PowerPoint and read (one fix from the reading: the crater row's caption ran past its card). PDF re-exported, 66 pages, title and author as before. Not pushed; the release `final-2026-11-29` and the drive still hold the older deck.
+
+### 69.187 The deck, a third pass: number tiles on slides 14 and 24, the change against the score drawn on slide 45 — 2026-12-01, laptop **[V]**
+
+At the author's second "continue to utilize your design skills to improve the presentation" (12-01). Three slides set long sentences beside charts that already showed their result. No result or number changes; still 66 slides.
+
+- *On calibrated material labels the thermal pair adds about a point* (slide 14): three bullets became four number tiles beside the chart (0.26–1.85 points added; 2 of 15 runs pass the decision rule; 0 of 8 with map coordinates; 8.5–26.1 points lost dropping Viking). The third bullet, night IR ranking THEMIS inertia within 10 km, was cut here: it is the finding slide 44's whole subject. The note says so.
+- *Does thermal infrared improve the classification? (T1)* (slide 24): four bullets, the first repeating the chart's +1.36 and +1.97, became three tiles under it (a second implementation +1.3; balanced accuracy 63.1% · 63.4%; the seven-class U-Net 81.2% · 87.5%). That thermal helps craters and hills and hurts lava tube stays in the note.
+- *A finding: terrain decides most of the landform map* (slide 45): the four bullets became a drawn comparison beside the three maps: for each band set left out, the share of ±60° that changes class (17.1%, 27.4%, 28.9%) and the held-out accuracy (68.5%, 74.7%, 70.8%, a dashed line at all bands' 70.5%), each from zero on its own scale, then two short points. The finding, that the maps separate the band sets and the score hardly does, is now seen, not read.
+- **Code:** `tiles` and `compare` on a FIGURES entry, drawn by `stat_tiles()` and `compare_panel()` in `build_final_deck.py`; `figure_slide()` draws them beside a side figure or, for tiles, under a wide one.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 721 numbers in this record; `tools/check_repo.py`; the three slides rendered through PowerPoint and read, then fixed and read again (the first tile's caption ran to four lines; the reference line crossed the accuracy values; a row label wrapped). PDF re-exported, 66 pages. Not committed or pushed, with §69.186.
+
+### 69.188 The deck audited, all 66 slides: one type fault, four design faults fixed — 2026-12-01, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation, audit all of the slides" (12-01). Two audits. No result or number changes; still 66 slides.
+
+- **By script** (scratchpad `audit.py`, python-pptx; not kept in the repository): every shape inside the slide; every text box against an estimate of its wrapped text height (Calibri metrics, `mars_theme.text_width`); every run of 9 pt or more above the footer; text boxes overlapping. Proved on a planted fault first (a 140 × 30 pt box holding three lines: flagged). Found: slide 7's band names, VISIBLE and THERMAL INFRARED, at 8.5 pt, now 9.5. Its only other flags, the footer abbreviations' box sharing a band with the footer's, are box geometry: the text does not touch (seen in the export). Run again after the fixes: clean.
+- **By eye**: all 66 slides read in the PowerPoint export at six to a sheet. Fixed:
+  - *Slide 33*'s answer band repeated the Conclusions band (slide 36) word for word, since §69.186. It now gives the slide's own takeaway: "At Athabasca the lava is told apart by its craters and its channels' form, not by the thermal pair." The general answer stays on slide 36 and in the note.
+  - *Slide 14*'s tiles (§69.187) ended halfway down the chart: tiles alone beside a figure now take its height, and every tile centres its number and caption as one block (`stat_tiles()`), so tall tiles do not leave an empty lower half.
+  - *Slide 39* (the co-registered stack): three bullets under the two maps became three number tiles (7 bands; 10 µm; 24,335 of 35,565 rows). Tiles under a wide figure are at most 120 pt tall.
+  - Seen and left: slide 66's chart (appendix) is small, its type set small in the figure itself; redrawing it needs data `final.py` does not hold. Slide 18's top panel has a small dark title and axis labels from its figure script. The bibliography's second slide is half empty, by its length.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 721 numbers in this record; `tools/check_repo.py`; slides 7, 14, 24, 33 and 39 read again in the export. PDF re-exported, 66 pages. Not committed or pushed, with §69.186 and §69.187.
+
+### 69.189 The deck, a fourth pass: each test slide wears its verdict chip; slides 13, 19, 20 in number tiles — 2026-12-01, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation" (12-01, after the audit of §69.188). No result or number changes; still 66 slides.
+
+- **Verdict chips:** the slides that test a hypothesis now carry, right on the kicker's line, the verdict board's own chip (slide 34): the id, the colour, the glyph and the word, from `VERDICTS`. T3 on slides 13 and 53, H2 on 19, H1 on 20, T1 on 24, H3 on 58. The listener sees each verdict where its test is shown, in the form the board repeats. A FIGURES entry's `hyp` key, drawn by `verdict_chip()` in `build_final_deck.py`. Q6 and H4 have no slide of their own and no chip.
+- **Number tiles** under the charts, bullets until now (`tiles`, as §69.187):
+  - slide 13 (TES check): −0.31 · −0.36; |r| ≈ 0.1; r ≈ 0.12.
+  - slide 19 (H2, stage one): 2,588 · 3,272 candidates; 1.4 · 10.2 m/km; AUC 0.50 · 0.81.
+  - slide 20 (H1): 19.7% · 14.8%; 56 of 85; 76%.
+  The three charts drawn 262 pt tall (`map_h`) to give the tiles room.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 718 numbers in this record; `tools/check_repo.py`; the audit script of §69.188 again: no overflow or small type, its only new flags the kicker's full-width box beside the chip, which the export shows apart; slides 13, 19, 20, 24, 53 and 58 read in the export, and slides 13, 19 and 20 again after a fix (three captions ran into the footer at the charts' first height). PDF re-exported, 66 pages. Not committed or pushed, with §69.186–§69.188.
+
+### 69.190 The deck, a fifth pass: the last chart slides in the talk turned from bullets to number tiles — 2026-12-01, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation" (12-01). The five chart slides in the talk that still set three or four sentences of numbers under the chart now show them as number tiles (`tiles`, §69.187), each a number and one line on what it counts. No result or number changes; still 66 slides.
+
+- *Across ±60° the THEMIS mosaics carry local contrast* (slide 12): 47.67 DN; 7 of 7 provinces; 0.13–0.23 (the index's scatter inside one province, against −0.0009 dusty − rocky, both printed in the chart already).
+- *Mapped, the thermal bands change 14.9% of the map* (25): 14.9% · 1.4; 44.4% · 24.6%; 71.1%.
+- *Seven classes and a third label set* (27): 971; 10,269 · 1,652; 87.6% · 39.1%; "237, not 1,652".
+- *Why the SVM falls short* (30): 83.2% · 73.8%; 39.2% → 69.2%; +26.2.
+- *A probability sample, on automated labels* (31): 142 of 175; 49.6% · 21.7%; 66.7%; +34.4.
+- The charts on 12, 25, 30 and 31 drawn 262 pt tall (`map_h`) to give the tiles room. The map slides keep their bullets, which point at places on the maps.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 722 numbers in this record; `tools/check_repo.py`; the audit script of §69.188: no overflow or small type; the five slides read in the PowerPoint export. PDF re-exported, 66 pages. Not committed or pushed, with §69.186–§69.189.
+
+### 69.191 The deck, a sixth pass: number tiles on six more slides, beside stacked figures too — 2026-12-02, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation" (12-02), after a read of every slide in the export. Six talk slides still set their numbers as three or four sentences of bullets; they now show number tiles (`tiles`, §69.187). No result or number changes; still 66 slides.
+
+- *Closed depressions ≥ 1 km against the Robbins database* (slide 17), four tiles in a column beside the two stacked charts: 465,354; 63.2% · 87.4%; 52.4%; 0.52–0.60.
+- *Channels: the Fill trap at Ius Chasma* (18), likewise: 2,077 m; 60.5% (the fill mask's discard, §54.4); 969,822 · 89.8%; 5 → 2.
+- *Benchmarks for DEM-only crater and channel detection* (41), three tiles under the two figures: 465,354 · 352,796; 63.2% · 52.4%; 2.8% · 3.3%. That every candidate is released stays in the notes.
+- *The review layers* (42): 3,791 of 9,287; 54% · 50%; 202 · 381 · 86; 56 of 85.
+- *Where to trust the lead maps* (43), three tiles beside the stack: 67.5% · 73.3%; 3 of 14; 47.5%.
+- *A finding: night IR ranks calibrated inertia within 10 km* (44): +0.603 · +0.509 (with Fergason et al. 2006, cited before in the bullet); 97–99%; +0.442 · +0.185; 10 km. The first bullet only repeated the panel titles.
+- **Builder:** the stacked layout (`stack`) draws `tiles` as one column the stack's height, and the side-by-side layout draws them as a row beneath (`tile_row()`). A tile row may now grow to 150 pt where the room allows (120 before), so a short picture leaves its room to the tiles: slide 39's tiles 150 pt, slide 27's 128 pt. In every tile caption a number keeps its unit on its line (a no-break space, `UNIT` in `stat_tiles()`); slides 13, 24 and 30 differ from the last build by that space only, checked shape by shape.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 721 numbers in this record; `tools/check_repo.py`; the audit script of §69.188: no overflow or small type, its only flags the known footer and verdict-chip boxes; a shape-by-shape comparison with the last build: only slides 13, 17, 18, 24, 27, 30, 39, 41–44 changed; slides 17, 18, 27, 39, 41–44 read in the PowerPoint export. PDF re-exported, 66 pages. Not committed or pushed, with §69.186–§69.190.
+
+### 69.192 The deck, a seventh pass: the map slides' scores as number tiles, and two repeats taken out — 2026-12-02, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation" (12-02). §69.190 left the map slides' bullets as pointers to places; on a second reading only slides 9 and 10 point at places, and the bullets of six more map slides are scores. They are now number tiles (`tiles`, §69.187). No result or number changes; still 66 slides.
+
+- *Basins ≥ 20 km* (slide 16), two tiles left of the legend: 5,144; 68% of 117 (Oudemans in its caption).
+- *The four-class landform map* (23): 329 · 183; 66.7% · 73.8%; 2%. The nearest-polygon baseline (61.3%, 83.2%, the 51 km filter's 82.1%) left this slide: slide 30 shows it, in a tile of its own; the note keeps the 83.2%.
+- *Deep learning* (26), two by two above the legend: 41.9% · 87.6%; 98.9%; 77.1% · 2.4%; 82.6%. The second pass's 128 px offset is left to the KB.
+- *The lead maps: the U-Net* (28), one column of four the map's height: 60–78%; 93.5% · 53.0%; 8.0%; 86.6% · 85.4%. The edifice retraining (88.5%) is the appendix's (slide 66). The legend moved into the free room beside frame B (`legend_xy`), since the column is too narrow for tiles two to a row.
+- *The lead maps: the SVM* (29): 40.0% → 18.2%; 31.9%; 37.9% · 45.6%. The two maps' agreement (47.5%) is slide 43's tile and stays there and in the note.
+- *The training labels* (40), one column beside the map (`tile_cols=1`): 512 · 971 · 11,921; 10,269 · 1,652; 3.84%; 7 classes.
+- **Builder:** `split_legend()` draws `tiles` in both its layouts: two to a row above the legend beside a tall map (one to a row when the column is under 300 pt), or in a row left of the legend under a wide map; `legend_xy` (pt: x, y, width) places a tall map's legend in its own free corner. The side layout's tiles take `tile_cols`.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 713 numbers in this record; `tools/check_repo.py`; the audit script of §69.188: no overflow or small type after one fix (a slide-40 caption at its tile's edge, shortened), its only other flags the known footer and verdict-chip boxes; a shape-by-shape comparison with the last build: only slides 16, 23, 26, 28, 29 and 40 changed; all six read in the PowerPoint export, slide 28 again after its first build (captions overflowed tiles two to a row in a 245 pt column). PDF re-exported, 66 pages. Not committed or pushed, with §69.186–§69.191.
+
+### 69.193 The deck, an eighth pass: the backup slides in number tiles, their repeats of the talk taken out — 2026-12-02, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation" (12-02). The talk had no score bullets left (§69.192); the backup slides 53–66 still had them. Thirteen of the fourteen now show number tiles (`tiles`, §69.187); slide 57 keeps its bullets, which are the colour key of its map. No result or number changes; still 66 slides.
+
+- Where a backup slide only repeated a number the talk shows in a tile, the repeat is gone and the tile shows what the backup adds: slide 54 drops night IR's ρ inside 10 km (slide 44) for Cramér's V 0.220 · 0.257 and Viking red's −0.493; 60 drops the nearest polygon against the SVM's 73.8% (slide 30) for 83.2% · 82.1%, 62.5% and the seven-class 31.8 · 42.5 · 45.6; 61 drops 41.9% · 87.6% (slide 26) for 71.1% (always Crater) and 4.5%; 66 drops 81.2% · 87.5% (slide 24) and keeps 84.7%, 89.3%, 86.8%, 88.5%.
+- The rest: 53, 97% · 93% and 2–5°; 55, 5 → 2 and 30.8–36.7%; 56, ×3.30 · ×4.29 and ×0.84; 58, 0.40 · 0.61–0.89 and 0.85; 59, ~2 km and 200 m; 62, 57 / 46% and 68% · 55%; 63, 734 · 237, 42.5% · 35.7%, ×4.15 · ×5.69; 64, 69.0%, 56.9% · 41.9%, 0.487 · 0.798 · 0.702, 40.0% (its legend beside frame B, `legend_xy` as slide 28); 65, 66.0% · 79.9%, −25.7, 41.9% · 42.0%.
+- **Slide 66's chart**, too small to read across the slide at 262 pt (a 2000 × 1292 figure, so 405 pt wide), is now drawn left at 370 pt tall (`side_h`) with its four tiles in a column (`tile_cols=1`): every row label and value reads.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 703 numbers in this record; `tools/check_repo.py`; the audit script of §69.188: no overflow or small type after one fix (three captions on 64 and 65 at three lines, shortened), its only other flags the known footer and verdict-chip boxes; a shape-by-shape comparison with the last build: only slides 53–56 and 58–66 changed; all of them read in the PowerPoint export. PDF re-exported, 66 pages. Not committed or pushed, with §69.186–§69.192.
+
+### 69.194 The deck, a ninth pass: the question slide's history as a timeline; slides 9 and 10 in number tiles — 2026-12-02, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation" (12-02). No result or number changes; still 66 slides.
+
+- **Slide 4, *Athabasca Valles: lava or water?*** The question's history is drawn as a timeline beside the type-area figure (`timeline`, drawn by `timeline()` in `build_final_deck.py`): 2002, Burr et al., a water-carved outflow channel; 2007, Jaeger et al., a channel draped by flood lava; 2026, this project, can visible and thermal infrared tell them apart? Under it one tile, 150–162°E · 4–14°N and unit lAv. Two bullets left the slide because slide 33 shows them as its evidence: the crater density (1,122 against 1,760 and 2,183) and Viking colour against inertia. The slide gave the dayside r (−0.55) and slide 33 the nightside (−0.64), both right (§42.4) but read as a contradiction; now only slide 33 gives one. Its note rewritten to match, without the numbers.
+- **Slide 9, *Where*:** 86.6%; 2 type areas. The bullet on the orange left: the legend names it.
+- **Slide 10, *The mosaic at ±60°*:** 180° (how far off a window lands read at face value); 0 (resamplings of day and night IR); 4 · 8.8 s (Composite Bands). The DEM's 10 µm left this slide: it is slide 39's tile.
+- Of the figure slides only two still set bullets, neither of them numbers: slide 45's two takeaways under its bar panel, and backup slide 57's colour key for its map.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 700 numbers in this record; `tools/check_repo.py`; the audit script of §69.188: no overflow or small type, its only flags the known footer and verdict-chip boxes; a shape-by-shape comparison with the last build: only slides 4, 9 and 10 changed; all three read in the PowerPoint export. PDF re-exported, 66 pages. Not committed or pushed, with §69.186–§69.193.
+
+### 69.195 The deck, a tenth pass: slide 18's figure cut free of its dim labels, slide 45's answer band, the bibliography rebalanced — 2026-12-02, laptop **[V]**
+
+At the author's "continue to utilize your design skills to improve the presentation" (12-02): the three items §69.194 left. No result or number changes; still 66 slides.
+
+- **Slide 18, the Fill trap.** The Fill panel's navy copy (`final_img\dark\ius_channel_candidates.png`) set its title, axis labels and colour-bar ticks in a dim steel blue at about 7 pt on the slide. Its chart script needs ArcGIS Pro's Python (GDAL), not on this laptop, so the deck now cuts the map (source pixels 79, 804, 1417, 1270) and its colour bar (90, 1336, 1406, 1359) as two pictures without their text, and sets the labels as slide text over the stack (`captions`, drawn in the `stack` layout): "Ius Chasma, 271–286°E: the depth Fill added, black 0 m to pale 800 m and more", and over the global map "Mars ±60°: the routed drainage, orders 3 to 5". The panel's title said what the tiles say (2,077 m, 56.1%). The figure itself is unchanged; regenerating it on the desktop with lighter text remains possible.
+- **Slide 45, terrain decides the map.** Its two takeaway bullets are one answer band, as on slides 33 and 36 (`answer` in the side layout, its foot on the figure's mat): "The maps tell the band sets apart; the held-out score hardly does. Map the change, not only the score." With this, no slide in the talk sets bullets; backup slide 57 keeps its map's colour key.
+- **Slides 48 and 49, the bibliography.** Split by data and everything else instead of "data and Mars science" against "methods, software and this project's data": 48 *the data and the instruments* (17 works, the project's own release among them), 49 *Mars science, methods and software* (20). The two were about 4,400 and 3,100 characters; now about 3,700 and 3,800, so neither slide is half empty and the type rises from 10.5 to 11.5 pt. The columns are balanced by measured lines (`text_width`), not characters.
+- **Checked:** the build's own checks; `verify_interim.py final.py`: all 707 numbers in this record; `tools/check_repo.py`; the audit script of §69.188: no overflow or small type, its only flags the known footer and verdict-chip boxes; a shape-by-shape comparison with the last build: only slides 18, 45, 48 and 49 changed; all four read in the PowerPoint export. PDF re-exported, 66 pages. Not committed or pushed, with §69.186–§69.194.
+- **Committed** at the author's "push and merge" (12-02): §69.186–§69.195 in one commit on a branch, with the two unpushed commits of §69.184 and §69.185, pushed and merged to `main` through a pull request (rebase, so each commit stays). The final release `final-2026-11-29` still holds the deck of §69.183 and the project drive an older one: neither was replaced.

@@ -132,12 +132,14 @@ FIGURES = [
     dict(group="The question", special="question"),
     dict(title="Athabasca Valles: lava or water?",
          images=[("layout", "15_athabasca_type_area")], side_h=330,
-         points=["Read as a water-carved outflow channel (Burr et al. 2002), then as a channel draped by flood lava "
-                 "(Jaeger et al. 2007)",
-                 "150–162°E, 4–14°N: the geologic map's unit lAv, Late Amazonian volcanic (outlined)",
-                 "The youngest surface here: 1,122 catalogued craters per million km² on lAv, 1,760 and 2,183 on the "
-                 "older units",
-                 "Viking colour tracks calibrated inertia here (r −0.55); the diurnal-contrast index does not"],
+         # the two readings and this project's question as a timeline, the type area as a tile; the crater density
+         # and the Viking correlation were bullets here until KB §69.194, and are slide 33's evidence
+         timeline=[("2002", "Burr et al.", "a water-carved outflow channel"),
+                   ("2007", "Jaeger et al.", "a channel draped by flood lava"),
+                   ("2026", "this project", "can visible and thermal infrared tell them apart?")],
+         tiles=[("150–162°E · 4–14°N", "the type area; outlined, the geologic map's unit lAv, Late Amazonian "
+                 "volcanic")], tile_cols=1,
+         points=[],
          source="§14.4, §42, §63"),
     dict(section=("Building the mosaic", "Four datasets, three coordinate frames, one grid"),
          title="What was built: from four sources to the results",
@@ -148,170 +150,209 @@ FIGURES = [
     dict(special="correlation"),
     dict(title="Where: the ±60° extent and the two type areas",
          images=[("layout", "10_global60_locator")],
-         points=["±60° latitude: the THEMIS night mosaic's coverage, 86.6% of the surface",
-                 "Ius Chasma (canyon and tributaries) and Athabasca Valles (flood lava)",
-                 "Orange: the geologic map's volcanic units, the lava-flow reference"],
+         # number tiles, bullets until KB §69.194; the legend names the orange
+         tiles=[("86.6%", "of the surface: ±60° latitude, the THEMIS night mosaic's coverage"),
+                ("2 type areas", "boxed: Ius Chasma, canyon and tributaries; Athabasca Valles, flood lava")],
+         points=[],
          source="§14.3, §16, §44"),
     dict(title="The mosaic at ±60°",
          images=[("layout", "08_global60_mosaic")],
-         points=["THEMIS is centred on 180°, Viking on 0°, the DEM in geographic degrees: read at face value, a window "
-                 "lands half a planet away",
-                 "One grid taken from the night mosaic: day and night IR are never resampled; the DEM is aligned to "
-                 "it within 10 µm",
-                 "ArcGIS Composite Bands failed four times on the global extent; on bounded extents it took 8.8 s"],
+         # number tiles, bullets until KB §69.194; the DEM's 10 µm is slide 39's
+         tiles=[("180°", "how far off a window lands, read at face value: THEMIS centred on 180°, Viking on 0°"),
+                ("0", "resamplings of day and night IR: the one grid is taken from the night mosaic"),
+                ("4 · 8.8 s", "failures of ArcGIS Composite Bands on the global extent; its time on bounded extents")],
+         points=[],
          source="§4, §8, §18, §28.1, §28.2"),
     dict(section=("The thermal pair", "What it can and cannot do"),
          title="Across ±60° the THEMIS mosaics carry local contrast",
-         images=[("file", r"pres1_img\global60_thermal.png")],
-         points=["Viking red separates dusty from rocky provinces by 47.67 DN; THEMIS day and night by −0.19 and +0.02",
-                 "Every province repeats the mosaic-wide mean and spread: the mosaics were stretched region by region",
-                 "The diurnal-contrast index is therefore local contrast, not thermal inertia, and is never compared "
-                 "across the planet"],
+         images=[("file", r"pres1_img\global60_thermal.png")], map_h=262,
+         # number tiles under the chart, bullets until KB §69.190
+         tiles=[("47.67 DN", "Viking red between dusty and rocky provinces; THEMIS day and night −0.19 and +0.02"),
+                ("7 of 7", "provinces repeat the mosaic-wide mean and spread: the mosaics were stretched region by "
+                 "region"),
+                ("0.13–0.23", "the index's scatter inside one province, against −0.0009 dusty − rocky: local contrast, "
+                 "not inertia")],
+         points=[],
          source="§24.1, §28.10"),
-    dict(title="Checked against calibrated thermal inertia (TES)",
-         images=[("file", r"interim_img\tes_check.png")],
-         points=["Viking colour tracks TES inertia across the planet (r −0.31 dayside, −0.36 nightside)",
-                 "Night IR and the index: a weak signal inside 15° blocks only (|r| ≈ 0.1); day IR none",
-                 "Smaller blocks do not uncover more (T3): night IR peaks at r ≈ 0.12 in 2–5° blocks; 0.15–0.2 was predicted",
-                 "The material signal at 3 km is in Viking colour, not calibrated albedo"],
+    dict(title="Checked against calibrated thermal inertia (TES)", hyp="T3",
+         images=[("file", r"interim_img\tes_check.png")], map_h=262,
+         # three number tiles under the chart, bullets until KB §69.189; hyp: the verdict chip on the kicker line
+         tiles=[("−0.31 · −0.36", "Viking colour against TES inertia, dayside and nightside: the material signal "
+                 "at 3 km"),
+                ("|r| ≈ 0.1", "night IR and the index, and only inside 15° blocks; day IR none"),
+                ("r ≈ 0.12", "night IR's peak, in 2–5° blocks: smaller blocks do not uncover more; 0.15–0.2 was "
+                 "predicted")],
+         points=[],
          source="§41, §42.4, §43.1, §69.29, §69.30"),
     dict(title="On calibrated material labels the thermal pair adds about a point",
          images=[("file", r"final_img\material_thermal_gain_deck.png")], side_h=350,
-         points=["On TES inertia classes, thermophysical units and dust cover, thermal adds 0.26–1.85 points and passes "
-                 "its decision rule in 2 of 15 runs; dropping Viking costs 8.5–26.1 points",
-                 "Given map coordinates, thermal helps in none of 8 runs: where it helped, it was standing in for location",
-                 "Night IR ranks 100 m THEMIS inertia within 10 km tiles (ρ +0.603 Ius, +0.509 Athabasca), less "
-                 "closely across a whole window (+0.442, +0.185)"],
+         # number tiles beside the chart, bullets until 12-01 (KB §69.187); the night-IR ranking that was the third
+         # bullet is the finding slide's, "A finding: night IR ranks calibrated inertia within 10 km"
+         tiles=[("0.26–1.85", "points thermal adds on calibrated material labels"),
+                ("2 of 15", "runs in which that gain passes its decision rule"),
+                ("0 of 8", "runs it helps once map coordinates are given: it stood in for location"),
+                ("8.5–26.1", "points lost by dropping Viking instead")],
+         points=[],
          source="§69.133–§69.136, §69.138, §69.139, §69.142, §69.144"),
     dict(section=("Landforms", "Craters, channels, lava flows"),
          title="Basins ≥ 20 km: the large craters",
          images=[("layout", "07_global60_basins")], map_h=230,
-         points=["5,144 closed basins ≥ 20 km from fill depth, computed in 48 s at 1.6 km",
-                 "68% of 117 IAU craters ≥ 100 km recovered; median diameter error +2.2%",
-                 "Breached craters cannot appear as closed basins (Oudemans is the type case)"],
+         # number tiles, bullets until KB §69.192
+         tiles=[("5,144", "closed basins ≥ 20 km from fill depth, computed in 48 s at 1.6 km"),
+                ("68% of 117", "IAU craters ≥ 100 km recovered (diameter error +2.2%); a breached one, Oudemans, "
+                 "cannot close")],
+         points=[],
          source="§26.3, §28.11"),
     dict(title="Closed depressions ≥ 1 km against the Robbins database",
          images=[("file", r"final_img\depressions_vs_robbins.png"), ("file", r"final_img\crater_sfd.png")], stack=520,
-         points=["465,354 closed depressions ≥ 1 km from an 11-hour pass at 200 m",
-                 "Top: precision 15.3% at ≥ 1 km, 63.2% at ≥ 5 km, 87.4% at ≥ 20 km (chance under 14%); recall 52.4% "
-                 "at ≥ 5 km, from 83.1% on the freshest rims to 38.4% on the most degraded",
-                 "Bottom: above ~5 km the detector's size-frequency curve has the catalogue's shape at about half its "
-                 "height (0.52–0.60 of it from 8 to 128 km)",
-                 "Below ~5 km detections follow the DEM's sharpness (r −0.11 with Robbins): prompts for review, not an inventory"],
+         # number tiles, bullets until KB §69.191
+         tiles=[("465,354", "closed depressions ≥ 1 km, from an 11-hour pass at 200 m"),
+                ("63.2% · 87.4%", "precision at ≥ 5 and ≥ 20 km (15.3% at ≥ 1 km; chance under 14%)"),
+                ("52.4%", "recall at ≥ 5 km: 83.1% on the freshest rims, 38.4% on the most degraded"),
+                ("0.52–0.60", "of the catalogue's size-frequency curve, 8 to 128 km; below ~5 km the detections follow "
+                 "the DEM (r −0.11)")],
+         points=[],
          source="§53.4, §53.6, §54.4, §69.35, §69.45"),
     dict(title="Channels: the Fill trap at Ius Chasma, and the drainage across ±60°",
-         images=[("file", r"interim_img\ius_channel_candidates.png"), ("layout", "12_global60_channels")],
-         crop=[(0, 760, 1449, 1426), None], stack=480,
-         points=["Top: Fill raised the Ius canyon floor by up to 2,077 m into a synthetic lake, and 56.1% of the first "
-                 "network ran across it; a fill mask removes such artefacts (60.5% of stream cells across ±60°)",
-                 "Bottom: 969,822 routed segments, 89.8% under 2°; order ≥ 3 meets mapped valleys no better than chance",
-                 "The highest stream order falls from 5 to 2 as the area threshold runs from 1 to 500 km²: a setting, "
-                 "not a measurement"],
+         images=[("file", r"interim_img\ius_channel_candidates.png"),
+                 ("file", r"interim_img\ius_channel_candidates.png"), ("layout", "12_global60_channels")],
+         # the Fill map and its colour bar cut free of their small, dim labels; the labels set as slide text
+         # (one crop with the labels until KB §69.195)
+         crop=[(79, 804, 1417, 1270), (90, 1336, 1406, 1359), None], stack=480,
+         captions=["Ius Chasma, 271–286°E: the depth Fill added, black 0 m to pale 800 m and more", None,
+                   "Mars ±60°: the routed drainage, orders 3 to 5"],
+         # number tiles, bullets until KB §69.191
+         tiles=[("2,077 m", "Fill raised the Ius canyon floor into a synthetic lake; 56.1% of the first network "
+                 "ran across it"),
+                ("60.5%", "of stream cells across ±60° removed by the fill mask as such artefacts"),
+                ("969,822 · 89.8%", "routed segments, and the share under 2°; order ≥ 3 meets valleys no better than "
+                 "chance"),
+                ("5 → 2", "the highest stream order, as the area threshold runs from 1 to 500 km²: a setting")],
+         points=[],
          source="§25.1, §25.2, §47.4, §53.6, §54.4, §69.50"),
-    dict(title="Volcanic against fluvial channels (H2, stage one)",
-         images=[("file", r"interim_img\t4_channels.png")],
-         points=["Each window stands in for an origin: 2,588 candidates at Ius Chasma (fluvial), 3,272 at Athabasca "
-                 "Valles (volcanic)",
-                 "The volcanic window's channels are shallower, not steeper: median 1.4 against 10.2 m/km",
-                 "Thermal response tells the windows apart no better than chance (AUC 0.50; gradient 0.81)"],
+    dict(title="Volcanic against fluvial channels (H2, stage one)", hyp="H2",
+         images=[("file", r"interim_img\t4_channels.png")], map_h=262,
+         tiles=[("2,588 · 3,272", "candidates at Ius Chasma (fluvial) and Athabasca Valles (volcanic), each "
+                 "window an origin"),
+                ("1.4 · 10.2", "median gradient, m/km: the volcanic window's channels are shallower, not steeper"),
+                ("0.50 · 0.81", "AUC telling the windows apart, by thermal response alone (chance) and by gradient "
+                 "alone")],
+         points=[],
          source="§51.1"),
-    dict(title="Lava flows: do the infrared mosaics show margins Viking misses? (H1)",
-         images=[("file", r"final_img\t5_traced.png")], map_h=300,
-         points=["Profiles across 78 margins traced on CTX (633) and 10 mapped lAv contacts (905), scored against random "
-                 "lines (chance 10%): day IR 19.7%, Viking red 14.8%; the difference's interval includes zero for both",
-                 "The 86 margins (1,476 km) were traced by an automated process; read again blind, it kept 56 of 85 (+3.3 points)",
-                 "Nor do the landform classes find lava plains: 76% of them come out Normal Ground, so lava flows are "
-                 "taken from the geologic map"],
+    dict(title="Lava flows: do the infrared mosaics show margins Viking misses? (H1)", hyp="H1",
+         images=[("file", r"final_img\t5_traced.png")], map_h=262,
+         tiles=[("19.7% · 14.8%", "day IR and Viking red on 78 CTX margins and 10 lAv contacts; chance 10%; "
+                 "the difference's interval includes 0"),
+                ("56 of 85", "automated margins kept when read again blind (+3.3 points); no analyst has checked "
+                 "them"),
+                ("76%", "of the volcanic plains come out Normal Ground: lava flows come from the geologic map")],
+         points=[],
          source="§43.2, §43.3, §47.2, §57.1, §69.52, §69.105"),
     dict(section=("Classification", "Scored on labels the model never saw"), special="scoring"),
     dict(title="The four-class landform map at ±60°",
          images=[("layout", "04_global60_landforms")],
-         points=["SVM on 512 hand-drawn polygons, split by whole 15° blocks: 329 train, 183 held out",
-                 "200 m, 11 × 11 majority filter: balanced accuracy 66.7% held out; 73.8%, κ 0.58 overall",
-                 "Geography alone (each pixel takes its nearest training polygon's class): 61.3% balanced, 83.2% "
-                 "overall; a 51 km filter lifts the SVM only to 82.1%",
-                 "Normal Ground and Crater are reliable; lava tube is not (user's accuracy 2%)"],
+         # number tiles, bullets until KB §69.192
+         tiles=[("329 · 183", "of 512 hand-drawn polygons trained on and held out, by whole 15° blocks"),
+                ("66.7% · 73.8%", "balanced accuracy held out, and overall (κ 0.58), at 200 m"),
+                ("2%", "lava tube's user's accuracy; Normal Ground and Crater are reliable")],
+         points=[],
          source="§31.3, §55.3, §57, §69.35, §69.50"),
-    dict(title="Does thermal infrared improve the classification? (T1)",
+    dict(title="Does thermal infrared improve the classification? (T1)", hyp="T1",
          images=[("file", r"interim_img\t1_pro.png")],
-         points=["Thermal adds +1.36 points at 200 m and +1.97 at 400 m, both intervals above 0 (a second "
-                 "implementation: +1.3)",
-                 "By balanced accuracy the gain is gone: 63.1% with the thermal bands, 63.4% without (200 m)",
-                 "It helps craters and hills and hurts lava tube; terrain alone ties the score but makes a poor crater map",
-                 "The seven-class U-Net retrained without thermal: 81.2% against 87.5%, a drop not resolved by block"],
+         # three number tiles under the chart, which carries the +1.36 and +1.97 itself (bullets until KB §69.187)
+         tiles=[("+1.3", "a second implementation's thermal gain: the chart's result holds"),
+                ("63.1% · 63.4%", "balanced accuracy with and without thermal (200 m): the gain is gone"),
+                ("81.2% · 87.5%", "the seven-class U-Net without and with thermal: a drop not resolved by block")],
+         points=[],
          source="§40.1, §56, §56.1, §69.86, §69.106"),
     dict(title="Mapped, the thermal bands change 14.9% of the map",
-         images=[("file", r"final_img\21_thermal_change.png")],
-         points=["Rerun without the two THEMIS bands, the four-class SVM changes class on 14.9% of ±60°, against 1.4 "
-                 "points of held-out accuracy",
-                 "Hills (44.4%) and lava tube (24.6%) change most; the Hellas window 22.7%, half of it between Crater "
-                 "and lava tube",
-                 "Slope and relief alone give 71.1% of the map its all-band class: a held-out score measures the "
-                 "polygons, not the map between them"],
+         images=[("file", r"final_img\21_thermal_change.png")], map_h=262,
+         # number tiles under the chart, bullets until KB §69.190
+         tiles=[("14.9% · 1.4", "of ±60° changes class without the THEMIS bands, against 1.4 points of held-out "
+                 "accuracy"),
+                ("44.4% · 24.6%", "of hills and of lava tube change; the Hellas window 22.7%, half between Crater and "
+                 "lava tube"),
+                ("71.1%", "of the map takes its all-band class from slope and relief alone: a score measures the "
+                 "polygons")],
+         points=[],
          source="§69.148, §69.149, §69.151"),
     dict(title="Deep learning: a box detector, then a U-Net that maps provinces",
          images=[("layout", "17_x5c_unet_provinces")], map_left=True, points_h=190,
-         points=["A RetinaNet box detector first: 41.9% of held-out Crater polygons found and 87.6% of its boxes right; "
-                 "hills and lava tube never named",
-                 "A U-Net pixel classifier on the same stack and labels across ±60°; a second pass offset by 128 px "
-                 "removes its tile seams",
-                 "Held out 98.9%, κ 0.980; lava tube user's accuracy 77.1% (SVM 2.4%)",
-                 "It maps provinces, not features: 'Crater' covers 82.6% of the ring around named craters"],
+         # number tiles, bullets until KB §69.192
+         tiles=[("41.9% · 87.6%", "RetinaNet: Crater polygons found, boxes right"),
+                ("98.9%", "the U-Net held out, κ 0.980"),
+                ("77.1% · 2.4%", "lava tube user's accuracy, U-Net and SVM"),
+                ("82.6%", "of the ring around named craters is 'Crater'")],
+         points=[],
          source="§66.1, §66.2, §66.5, §66.6–66.9"),
     dict(title="Seven classes and a third label set",
          images=[("file", r"final_img\svm_vs_unet_v3.png")], map_h=250,
-         points=["Crater narrowed to impact craters; volcanic edifice, apron and fluvial channel added: 971 reviewed "
-                 "labels (the second set, v2)",
-                 "The third set (v3): 10,269 training and 1,652 held-out polygons in the same 14 blocks, drawn after the "
-                 "v2 scores were read, so not a fresh test",
-                 "On the 237 v2 held-out polygons: U-Net 87.6%, κ 0.844 (v2: 69.0%); SVM 39.1%, κ 0.288 (v2: 42.5%)",
-                 "The gain is in overall accuracy and macro F1, not balanced accuracy; the U-Net's balanced lead is "
-                 "resolved by block on the 237 polygons, not on the 1,652"],
+         # number tiles under the chart, bullets until KB §69.190
+         tiles=[("971", "reviewed labels in seven classes (v2): Crater narrowed; edifice, apron and fluvial "
+                 "channel added"),
+                ("10,269 · 1,652", "training and held-out polygons (v3), drawn after the v2 scores were read: not a "
+                 "fresh test"),
+                ("87.6% · 39.1%", "U-Net and SVM on the 237 v2 held-out polygons (κ 0.844, 0.288; on v2 69.0%, "
+                 "42.5%)"),
+                ("237, not 1,652", "polygons on which the U-Net's balanced lead is resolved; the gain is in accuracy "
+                 "and macro F1")],
+         points=[],
          source="§69.8, §69.24–69.26, §69.34, §69.49, §69.57, §69.76, §69.77, §69.81"),
     dict(title="The lead maps: the U-Net",
-         images=[("layout", "17c_unet_v3_provinces")], map_left=True, points_h=215,
-         points=["Above the 60–78% predicted before the run, so a leak was sought: none found",
-                 "'Crater' covers 93.5% inside 469 named craters, 53.0% of the ring around them",
-                 "Weak on small named edifices (none of 10) and lava tube (user's accuracy 8.0%)",
-                 "Retrained with extra edifice samples: 88.5%, but Crater halved, so kept as a test",
-                 "On two other sets of 14 held-out blocks: 86.6% and 85.4%"],
+         images=[("layout", "17c_unet_v3_provinces")], map_left=True, legend_xy=(342, 310, 150),
+         # number tiles, bullets until KB §69.192
+         tiles=[("60–78%", "predicted before the run; scored above it, a leak was sought: none found"),
+                ("93.5% · 53.0%", "'Crater' inside 469 named craters, and in the ring around them"),
+                ("8.0%", "lava tube user's accuracy; none of 10 small edifices"),
+                ("86.6% · 85.4%", "on two other sets of 14 held-out blocks")],
+         points=[],
          source="§69.80, §69.81, §69.82, §69.84, §69.96, §69.105, §69.125, §69.126"),
     dict(title="The lead maps: the SVM",
          images=[("layout", "04c_global60_landforms_v3")], map_h=262,
-         points=["Its decision rule would have kept the v2 map: Crater falls from 40.0% to 18.2% producer's accuracy, "
-                 "and fluvial channel covers 31.9% of ±60°",
-                 "No better than the nearest training polygon, nor on two other sets of 14 blocks (37.9%, 45.6%)",
-                 "Presented beside the U-Net all the same: the two lead maps agree on 47.5% of ±60°, mostly the plains"],
+         # number tiles, bullets until KB §69.192
+         tiles=[("40.0% → 18.2%", "Crater's producer's accuracy: the SVM's own rule would have kept the v2 map"),
+                ("31.9%", "of ±60° drawn as fluvial channel"),
+                ("37.9% · 45.6%", "on two other sets of 14 blocks: no better than the nearest training polygon")],
+         points=[],
          source="§69.46, §69.81, §69.82, §69.84, §69.96"),
     dict(title="Why the SVM falls short: it sees one pixel, not where the pixel lies",
-         images=[("file", r"final_img\svm_windows.png")], map_h=286,
-         points=["Each pixel's nearest training polygon scores 83.2% on four classes, above the SVM's 73.8%; elevation "
-                 "and latitude alone score 62.5%",
-                 "Given its surroundings, a stand-in SVM rises from 39.2% to 62.0% (windows to 51 km) and 69.2% with map "
-                 "coordinates (a 15,000-point subset)",
-                 "The U-Net, which sees its surroundings, still leads by 26.2 points: the classes are defined by where "
-                 "they lie"],
+         images=[("file", r"final_img\svm_windows.png")], map_h=262,
+         # number tiles under the chart, bullets until KB §69.190
+         tiles=[("83.2% · 73.8%", "each pixel's nearest training polygon against the SVM, four classes; elevation and "
+                 "latitude alone 62.5%"),
+                ("39.2% → 69.2%", "a stand-in SVM given its surroundings: 62.0% with windows to 51 km, 69.2% with map "
+                 "coordinates"),
+                ("+26.2", "points the U-Net, which sees its surroundings, still leads: the classes are defined by where "
+                 "they lie")],
+         points=[],
          source="§69.35, §69.50, §69.95, §69.97, §69.98, §69.100"),
     dict(title="A probability sample, on automated labels",
-         images=[("file", r"final_img\r2_vs_polygons.png")],
-         points=["25 random points per class of the seven-class SVM map, labelled blind on CTX and shaded relief; 142 "
-                 "of the 175 decided",
-                 "Lead U-Net 49.6% against 21.7% for the v2 U-Net (interval +17.5 to +38.4); SVM 40.2% against 39.9%",
-                 "The automated labelling failed its own check (66.7% on 27 hidden points; the bar was 70%) and called "
-                 "79.8% of the ground Normal Ground",
-                 "Away from Normal Ground the U-Net leads the SVM by 34.4 points (interval +5.1 to +63.7)"],
+         images=[("file", r"final_img\r2_vs_polygons.png")], map_h=262,
+         # number tiles under the chart, bullets until KB §69.190
+         tiles=[("142 of 175", "random points decided, 25 per class of the seven-class SVM map, labelled blind on "
+                 "CTX"),
+                ("49.6% · 21.7%", "the lead U-Net against the v2 U-Net (+17.5 to +38.4); the SVM 40.2% against 39.9%"),
+                ("66.7%", "the automated labelling on 27 hidden points, under its 70% bar; it called 79.8% Normal "
+                 "Ground"),
+                ("+34.4", "points the U-Net leads the SVM away from Normal Ground (interval +5.1 to +63.7)")],
+         points=[],
          source="§69.53, §69.55, §69.77, §69.81"),
     dict(section=("The answer", "Lava or water at Athabasca Valles? The verdicts, the limits, what next"),
          title="Back to Athabasca Valles: what told the lava apart",
-         images=[("layout", "15_athabasca_type_area")], side_h=330,
-         points=["Not the thermal pair: the index against calibrated inertia is r −0.01 here, Viking colour −0.64",
-                 "Not the bands at the contacts: none finds the unit's contacts or the traced margins much above "
-                 "chance (day IR 19.7%, Viking red 14.8%, chance 10%)",
-                 "The crater catalogue does: 1,122 per million km² on lAv, the lowest in the window; the automated "
-                 "detector reverses the order",
-                 "And form: the channels are shallow (median 1.4 m/km against 10.2 at Ius Chasma)",
-                 "For these 8-bit, region-stretched mosaics the answer is no; calibrated thermal data is the test the "
-                 "question deserves"],
+         images=[("layout", "15_athabasca_type_area")], side_h=320, special="evidence",
+         # each line of evidence as a row: its verdict chip and the numbers behind it as bars, the first bar the one
+         # that decides; mark: a reference line (bullets until 12-01, KB §69.186)
+         rows=[dict(kind="no", name="Thermal pair", what="r with calibrated inertia, here",
+                    bars=[("contrast index", 0.01, "r −0.01"), ("Viking colour", 0.64, "r −0.64")]),
+               dict(kind="no", name="Band contacts", what="unit contacts and traced margins found",
+                    bars=[("day IR", 19.7, "19.7%"), ("Viking red", 14.8, "14.8%")], mark=(10, "chance 10%")),
+               dict(kind="yes", name="Crater density", what="catalogued craters per million km²",
+                    bars=[("lAv, the lava", 1122, "1,122"), ("older unit", 1760, "1,760"),
+                          ("older unit", 2183, "2,183")]),
+               dict(kind="yes", name="Channel form", what="median channel gradient, m/km",
+                    bars=[("Athabasca", 1.4, "1.4"), ("Ius Chasma", 10.2, "10.2")])],
+         answer="At Athabasca the lava is told apart by its craters and its channels' form, not by the thermal "
+                "pair.",
          source="§42.2, §42.4, §47.2, §51.1, §69.52, §69.121"),
 ]
 
@@ -356,71 +397,80 @@ ORIGINAL_PART = ("What the project leaves", "Original data and findings: what ex
 ORIGINAL_SLIDES = [   # the original products shown, after the overview table; figure_slide's keys, crop in source pixels
     dict(title="The co-registered stack: the traps solved once",
          images=[("file", LAYOUTS + "23_terrain_bands.png")], crop=[(60, 212, 1575, 500)],
-         points=["Shown: slope and local relief over ±60° at 200 m, two of the stack's seven bands, from the same grid "
-                 "as the Viking and THEMIS bands",
-                 "Day and night IR never resampled; the DEM lands on its native 200 m to within 10 µm",
-                 "The DEM's bad last column at 180° found and patched (no data in 24,335 of 35,565 rows), and every "
-                 "product redone along it"],
+         # three number tiles under the maps, bullets until KB §69.188
+         tiles=[("7 bands", "in the stack; shown: slope and local relief over ±60° at 200 m, on the Viking and "
+                 "THEMIS grid"),
+                ("10 µm", "how close the DEM lands on its native 200 m; day and night IR never resampled"),
+                ("24,335 of 35,565", "rows with no data in the DEM's last column at 180°: found, patched, every "
+                 "product redone")],
+         points=[],
          source="§18, §28.1, §28.2, §54, §69.150"),
     dict(title="The training labels: a ready test set for landform classifiers",
-         images=[("file", r"final_img\20_labels_v3.png")], side_h=330,
-         points=["Three sets: 512 hand-drawn polygons, 971 reviewed, and 11,921 placed by written rules (3.84% of ±60°, "
-                 "in 192 blocks)",
-                 "Split by whole 15° blocks: 10,269 training and 1,652 held out, so a test polygon never sits in a "
-                 "block the model trained on",
-                 "Seven classes, coded the same in every file of the repository",
-                 "Limit: the third set is placed by rule from the second; the classes describe terrain, not material"],
+         images=[("file", r"final_img\20_labels_v3.png")], side_h=330, tile_cols=1,
+         # number tiles, bullets until KB §69.192
+         tiles=[("512 · 971 · 11,921", "polygons drawn, reviewed, placed by rule"),
+                ("10,269 · 1,652", "training and held out, by whole 15° blocks"),
+                ("3.84%", "of ±60° labelled, in 192 blocks"),
+                ("7 classes", "coded alike in every file; terrain, not material")],
+         points=[],
          source="§69.8, §69.56, §69.81, §69.150"),
     dict(title="Benchmarks for DEM-only crater and channel detection",
          images=[("layout", "11_global60_depressions"), ("file", r"final_img\19_channels_vs_valleys.png")],
-         points=["Left: 465,354 closed depressions per 0.5° cell (top) against 352,796 catalogued craters (bottom); at "
-                 "≥ 5 km 63.2% precision and 52.4% recall, the score a new DEM-only detector has to beat",
-                 "Right: routed segments of order ≥ 3 against mapped valleys: 2.8% of their length within 5 km, less "
-                 "than a rotated valley map (3.3%); 18.0% at 45–60°S",
-                 "Every candidate is released in a GeoPackage, so a new method can be scored the same way"],
+         # number tiles, bullets until KB §69.191
+         tiles=[("465,354 · 352,796", "closed depressions per 0.5° cell (left, top) against catalogued craters "
+                 "(bottom), all released"),
+                ("63.2% · 52.4%", "precision and recall at ≥ 5 km: the score a new DEM-only detector has to beat"),
+                ("2.8% · 3.3%", "of order ≥ 3 routed length within 5 km of a mapped valley, and of a rotated map; "
+                 "18.0% at 45–60°S")],
+         points=[],
          source="§53.4, §53.6, §69.45, §69.50, §69.147"),
     dict(title="The review layers: what was accepted at Ius and Athabasca",
          images=[("file", r"final_img\14_validation.png")], whole=True, map_h=250,
-         points=["9,287 automated candidates at the two type areas, 3,791 reviewed; precision 54% and 50% for the best "
-                 "channel sets, 10% and 13% for depressions",
-                 "Kept as GIS layers: 202 channels, 381 crater rims, and 86 lava margins traced on CTX at Athabasca "
-                 "(1,476 km)",
-                 "The margins graded 12 certain, 47 probable, 27 inferred; a blind second reading kept 56 of 85; no "
-                 "analyst has checked them",
-                 "Useful as starting geometry for a finer map of the Athabasca flood lava than the 1:20 M geologic map"],
+         # number tiles, bullets until KB §69.191
+         tiles=[("3,791 of 9,287", "automated candidates at the two type areas, reviewed one by one"),
+                ("54% · 50%", "precision of the best channel sets; 10% and 13% for depressions"),
+                ("202 · 381 · 86", "channels, crater rims and lava margins kept; the margins 1,476 km on CTX, finer "
+                 "than 1:20 M"),
+                ("56 of 85", "margins kept by a blind second reading (12 certain, 47 probable, 27 inferred); no "
+                 "analyst yet")],
+         points=[],
          source="§46, §69.33, §69.52, §69.55, §69.105, §69.147, §69.152"),
     dict(title="Where to trust the lead maps: block scores, and where they agree",
          images=[("file", LAYOUTS + "25_block_scores.png"), ("file", r"final_img\map_agreement_v3.png")],
          crop=[(60, 200, 1050, 572), (0, 840, 2000, 1440)], stack=480,
-         points=["Top: the U-Net's accuracy in each of the 14 held-out 15° blocks, dark green 90% and over; its weakest "
-                 "are 60–75°E, 30–45°N (67.5%) and Tharsis (73.3%, 374 polygons); the SVM reaches 60% in 3 of the 14",
-                 "Bottom: where the U-Net and SVM give the same class, in that class's colour (47.5% of ±60°, mostly the "
-                 "plains); grey where they differ",
-                 "For a user: trust the green blocks most, and a class boundary most where both maps agree, since there "
-                 "it does not depend on the method"],
+         # number tiles, bullets until KB §69.191
+         tiles=[("67.5% · 73.3%", "the U-Net's weakest held-out blocks, 60–75°E, 30–45°N and Tharsis; dark green "
+                 "is 90% and over"),
+                ("3 of 14", "held-out blocks in which the SVM reaches 60%: trust the green blocks"),
+                ("47.5%", "of ±60° where both maps give the same class, mostly the plains: there a boundary does not "
+                 "hang on the method")],
+         points=[],
          source="§69.46, §69.81, §69.150"),
 ]
 
 FINDING_SLIDES = [   # findings shown with their picture, after the findings cards
     dict(title="A finding: night IR ranks calibrated inertia within 10 km",
          images=[("file", LAYOUTS + "24_themis_inertia.png")], crop=[(60, 240, 1575, 612)],
-         points=["Ius Chasma: the stretched night band (left) beside the USGS calibrated THEMIS inertia mosaic at "
-                 "100 m (right, Fergason et al. 2006)",
-                 "Inside 10 km tiles the night band ranks inertia closely: ρ +0.603 at Ius, +0.509 at Athabasca, "
-                 "positive in 97–99% of tiles",
-                 "Across a whole window less so (+0.442, +0.185): the inertia mosaic's offset strips and the night "
-                 "mosaic's regional stretch are a likely reason, inferred, not measured",
-                 "For a user: the night mosaic can rank materials within about 10 km, never across regions"],
+         # number tiles, bullets until KB §69.191
+         tiles=[("+0.603 · +0.509", "ρ inside 10 km tiles, Ius and Athabasca, against the USGS inertia mosaic "
+                 "(Fergason et al. 2006)"),
+                ("97–99%", "of the 10 km tiles in which the night band ranks inertia the right way"),
+                ("+0.442 · +0.185", "across a whole window; the offset strips and the night stretch a likely reason, "
+                 "not measured"),
+                ("10 km", "the night mosaic ranks materials within about this, never across regions")],
+         points=[],
          source="§69.144, §69.150"),
     dict(title="A finding: terrain decides most of the landform map",
          images=[("file", LAYOUTS + "22_bandset_change.png")], crop=[(60, 190, 950, 1200)],
-         points=["The four-class SVM retrained without each band set at 400 m: the share of each 0.5° cell whose class "
-                 "changes, darker where more changes",
-                 "Without the thermal bands 17.1% of ±60° changes class; without the visible bands 27.4%; with slope "
-                 "and relief alone 28.9%",
-                 "Held-out accuracy hardly separates the sets (68.5%, 74.7% and 70.8%, against 70.5% with all bands); "
-                 "the maps do",
-                 "For a user: a held-out score does not show what a band set decides; map the change, as here"],
+         # the share of the map that changes beside the held-out score, drawn (bullets until KB §69.187)
+         compare=dict(head="The four-class SVM retrained without each band set, 400 m",
+                      rows=["No thermal bands", "No visible bands", "Slope and relief alone"],
+                      left=("Share of ±60° that changes class", [17.1, 27.4, 28.9]),
+                      right=("Held-out accuracy", [68.5, 74.7, 70.8]), ref=(70.5, "all bands 70.5%")),
+         # the takeaway in an answer band, two bullets until KB §69.195
+         answer="The maps tell the band sets apart; the held-out score hardly does. Map the change, not only the "
+                "score.",
+         points=[],
          source="§56.1, §69.149"),
 ]
 
@@ -444,10 +494,10 @@ GET_IT = {   # how to get, read and check the original work, on one slide (KB §
 
 APPENDIX = [   # backup slides after the bibliography: the slides cut from the talk on 11-28 (KB §69.161), taken
     # from the committed final.py by script with plain titles (KB §69.168); figure_slide's keys
-    {'title': 'Smaller blocks do not uncover a stronger thermal signal', 'images': [('layout', '18_t3_tes_blocks')], 'points': ['Mapped at 5°: night IR has the physical sign in 97% of 1,728 blocks, the index in 93%; strongest on high-inertia southern ground', 'Night IR against TES inertia peaks within 2–5° blocks at r ≈ 0.12; 0.15–0.2 was predicted', 'Below 2° the signal falls away: a block then holds too few TES cells to test it', "Viking's correlation shrinks with the block: a regional signal, the dust provinces"], 'source': '§69.29, §69.30'},
-    {'title': 'Material information in the maps and night mosaic', 'images': [('file', 'final_img\\maps_on_units.png')], 'points': ['Night IR ranks calibrated inertia within 10 km tiles: ρ +0.603 (Ius), +0.509 (Athabasca), 97–99% positive', 'Across each whole window +0.442 and +0.185; at Athabasca Viking red tracks it more closely (−0.493)', "The lead maps carry little material information: Cramér's V 0.220 (U-Net), 0.257 (SVM) with the units"], 'source': '§69.136, §69.144'},
-    {'title': 'Tributary orders follow the area threshold', 'images': [('file', 'interim_img\\t7_orders.png')], 'points': ['Thresholds from 1 to 500 km² at Ius Chasma: the highest order falls from 5 to 2, about one per tenfold', 'Only 30.8–36.7% of first-order cells lie on slopes ≥ 2°; the rule set in advance asked for half', 'No threshold passes: the order count is a setting, not a measurement'], 'source': '§47.4'},
-    {'title': "The landform classes against the geologic map's lava units", 'images': [('file', 'interim_img\\t8_enrichment.png')], 'points': ["'Lava tube' sits on volcano flanks and aprons (×3.30, ×4.29), not on volcanic plains (×0.84)", '76% of the volcanic plains come out Normal Ground', "Lava flows are therefore taken from the geologic map's volcanic units"], 'source': '§43.2, §43.3, §57.1'},
+    {'title': 'Smaller blocks do not uncover a stronger thermal signal', 'hyp': 'T3', 'images': [('layout', '18_t3_tes_blocks')], 'tiles': [('97% · 93%', 'of 1,728 blocks at 5° in which night IR and the index have the physical sign; strongest on high-inertia southern ground'), ('2–5°', "the blocks in which night IR peaks against TES (0.15–0.2 was predicted); below 2° too few TES cells; Viking's r shrinks with the block")], 'points': [], 'source': '§69.29, §69.30'},
+    {'title': 'Material information in the maps and night mosaic', 'images': [('file', 'final_img\\maps_on_units.png')], 'tiles': [('0.220 · 0.257', "Cramér's V of the U-Net and SVM maps with the geologic units: little material information"), ('−0.493', "Viking red against calibrated inertia across the Athabasca window, closer than night IR's +0.185")], 'points': [], 'source': '§69.136, §69.144'},
+    {'title': 'Tributary orders follow the area threshold', 'images': [('file', 'interim_img\\t7_orders.png')], 'tiles': [('5 → 2', 'the highest order at Ius Chasma as the threshold runs from 1 to 500 km², about one per tenfold'), ('30.8–36.7%', 'of first-order cells on slopes ≥ 2°; the rule set in advance asked for half: no threshold passes')], 'points': [], 'source': '§47.4'},
+    {'title': "The landform classes against the geologic map's lava units", 'images': [('file', 'interim_img\\t8_enrichment.png')], 'tiles': [('×3.30 · ×4.29', "'lava tube' on volcanic edifice and apron units: it marks volcano flanks"), ('×0.84', "'lava tube' on the volcanic plains, 76% of which come out Normal Ground: lava flows come from the geologic map")], 'points': [], 'source': '§43.2, §43.3, §57.1'},
     dict(title="Athabasca Valles: the review layers in detail",
          images=[("file", LAYOUTS + "09_athabasca_digitising.png")], crop=[(64, 202, 1093, 1061)],
          points=["Orange: 86 lava-flow margins (1,476 km) traced on CTX, where the geologic map gives contacts at 1:20 M",
@@ -455,15 +505,15 @@ APPENDIX = [   # backup slides after the bibliography: the slides cut from the t
                  "Yellow: crater rims and blue: channels, accepted in review; cyan and magenta: candidates "
                  "(409 rock-floored channels, 1,709 depressions)"],
          source="§42.3, §69.52, §69.105, §69.152"),
-    {'title': "Do the composite's classes repeat? (H3)", 'images': [('file', 'interim_img\\t6_stability.png')], 'points': ['Iso Cluster trained on the west and on the east half of Ius Chasma, compared by adjusted Rand index', 'The 4-band composite repeats at 0.40, the single inputs at 0.61 to 0.89: H3 is not supported', 'The composite gives the most coherent maps (0.85): stability is not meaning'], 'source': '§47.3'},
-    {'title': 'Where each held-out class lands, by smoothing window', 'images': [('file', 'interim_img\\accuracy_200m.png')], 'points': ['Smoothing raises every score because the labelled polygons are large; the window is set by feature size (~2 km), not by score', 'Halving the cell to 200 m bought no held-out accuracy'], 'source': '§32.2, §55.3, §57'},
-    {'title': 'What beats the SVM: position, not height', 'images': [('file', 'final_img\\svm_baselines.png')], 'points': ["The nearest training polygon's class scores 83.2%; elevation and latitude alone 62.5%, 3.9 points over one class everywhere", 'A 51 km majority filter lifts the four-class map to 82.1%, still below the nearest polygon', 'Seven classes: elevation and latitude 31.8%, the SVM 42.5%, the nearest polygon 45.6%; filtering leaves the SVM flat'], 'source': '§69.35, §69.50'},
-    {'title': 'The RetinaNet box detector', 'images': [('layout', '16_x5_detections')], 'points': ['RetinaNet on the 7-band stack, trained on the training blocks only', 'Crater: 41.9% of held-out polygons found, 87.6% of boxes right (always Crater: 71.1%)', 'Hills and lava tube never named; retrained unfrozen for 30 epochs, Normal Ground recall fell to 4.5%'], 'source': '§66.1, §66.2, §66.5', 'map_left': True},
-    {'title': 'The four-class SVM and U-Net under one scorer', 'images': [('file', 'final_img\\svm_vs_unet.png')], 'points': ['The U-Net agrees with the hand-drawn areas at province scale; the SVM separates craters from their surroundings slightly better (57 / 46% against 91 / 83%)', 'Elevation alone reproduces 68% of the U-Net map, 55% of the SVM map', 'Of the four-class maps the SVM is the landform map; the U-Net stands beside it'], 'source': '§57, §66.7, §66.8, §66.9'},
-    {'title': 'The seven-class SVM on the reviewed labels (v2)', 'images': [('layout', '04b_global60_landforms_v2')], 'points': ['Crater narrowed to impact craters; volcanic edifice, apron and fluvial channel added; 971 reviewed labels (734 train, 237 held out)', "SVM 42.5%, κ 0.31 held out, against the four-class map's 35.7% on the same polygons", 'Edifice ×4.15 on edifice units, apron ×5.69 on apron units; fluvial channel over-predicted'], 'source': '§69.8, §69.24, §69.26'},
-    {'title': 'The seven-class U-Net on the reviewed labels (v2)', 'images': [('layout', '17b_unet_v2_provinces')], 'points': ["Held out 69.0%, κ 0.606, against the seven-class SVM's 42.5% and the four-class U-Net's 44.1%", 'Ahead by balanced accuracy (56.9% against 41.9%), resolved by block here but not on the 1,652 v3 held-out polygons; by accuracy the lead sits on two Tharsis blocks', "Every new class above its share of the labels: user's accuracy for edifice 0.487, apron 0.798, fluvial channel 0.702", 'Volcanic edifice spreads over 40.0% of ±60°; on the four original classes 61.9% against 98.9%'], 'source': '§69.25, §69.44, §69.57', 'map_left': True, 'points_h': 262},
-    {'title': 'Seven classes lead, at a measured cost', 'images': [('file', 'final_img\\svm_vs_unet_v2.png')], 'points': ["A rule set before the run would keep the four-class maps: on classes 1–4 the SVM scores 66.0% against 79.9%, and Crater loses 25.7 points of producer's accuracy", 'Presented all the same, the four-class maps beside them: they name what four classes cannot', 'The gain is in overall accuracy and macro F1, not balanced accuracy (SVM 41.9% against 42.0%, U-Net 56.9% against 56.7%)'], 'source': '§68.4, §69.24–69.26, §69.34'},
-    {'title': 'What lifted the U-Net: the retrainings set out first', 'images': [('file', 'final_img\\extra_runs.png')], 'map_h': 262, 'points': ['Balanced: cut pieces alone 78.1%, added polygons alone 77.6%, both 84.7%, neither 56.9%; each half gives part, together most', "Added polygons alone score highest by accuracy (89.3%) but lose hills (−37.4 points) and lava tube (−38.6): most of their hills are the rule's", 'Without the thermal bands 81.2% against 87.5%, not resolved by block; almost all of it apron in the Tharsis block read as edifice', "Trained a second time: 86.8% (score within a point), but edifice on 8.7% of the windows against 16.3%: the class areas are one training's", 'Squares on the extra edifice, at a normal learning rate: 88.5%, edifice 6.7% against 15.4%, but Crater halved: a test'], 'source': '§69.86, §69.88, §69.91, §69.93, §69.106, §69.125, §69.126'},
+    {'title': "Do the composite's classes repeat? (H3)", 'hyp': 'H3', 'images': [('file', 'interim_img\\t6_stability.png')], 'tiles': [('0.40 · 0.61–0.89', 'adjusted Rand index, west against east half of Ius Chasma: the 4-band composite, then the single inputs'), ('0.85', "the composite's coherence, the highest of all: stable is not the same as meaningful")], 'points': [], 'source': '§47.3'},
+    {'title': 'Where each held-out class lands, by smoothing window', 'images': [('file', 'interim_img\\accuracy_200m.png')], 'tiles': [('~2 km', 'the smoothing window, set by feature size, not by score: the labelled polygons are large, so smoothing raises every score'), ('200 m', 'halving the cell bought no held-out accuracy')], 'points': [], 'source': '§32.2, §55.3, §57'},
+    {'title': 'What beats the SVM: position, not height', 'images': [('file', 'final_img\\svm_baselines.png')], 'tiles': [('83.2% · 82.1%', 'the nearest training polygon, and the SVM after a 51 km majority filter: four classes'), ('62.5%', 'elevation and latitude alone, 3.9 points over one class everywhere'), ('31.8 · 42.5 · 45.6', 'seven classes: elevation and latitude, the SVM, the nearest polygon; filtering leaves the SVM flat')], 'points': [], 'source': '§69.35, §69.50', 'tile_cols': 1},
+    {'title': 'The RetinaNet box detector', 'images': [('layout', '16_x5_detections')], 'tiles': [('71.1%', 'boxes right if every box said Crater, against its 87.6%; hills and lava tube never named'), ('4.5%', 'Normal Ground recall after retraining unfrozen for 30 epochs')], 'points': [], 'source': '§66.1, §66.2, §66.5', 'map_left': True},
+    {'title': 'The four-class SVM and U-Net under one scorer', 'images': [('file', 'final_img\\svm_vs_unet.png')], 'tiles': [('57 / 46%', "the SVM separating craters from their surroundings, against the U-Net's 91 / 83%"), ('68% · 55%', 'of the U-Net and SVM maps reproduced by elevation alone: the SVM is the landform map')], 'points': [], 'source': '§57, §66.7, §66.8, §66.9'},
+    {'title': 'The seven-class SVM on the reviewed labels (v2)', 'images': [('layout', '04b_global60_landforms_v2')], 'tiles': [('734 · 237', 'of 971 reviewed labels, trained on and held out'), ('42.5% · 35.7%', 'held out (κ 0.31), against the four-class map on the same polygons'), ('×4.15 · ×5.69', 'edifice on edifice units, apron on apron units; fluvial channel over-predicted')], 'points': [], 'source': '§69.8, §69.24, §69.26'},
+    {'title': 'The seven-class U-Net on the reviewed labels (v2)', 'images': [('layout', '17b_unet_v2_provinces')], 'tiles': [('69.0%', "held out, κ 0.606; the SVM 42.5%, the four-class U-Net 44.1%"), ('56.9% · 41.9%', "balanced, U-Net and SVM: resolved here, not on v3's 1,652"), ('0.487 · 0.798 · 0.702', "user's accuracy, edifice, apron, fluvial channel: each above its share"), ('40.0%', 'of ±60° drawn as edifice; on the four original classes 61.9% against 98.9%')], 'points': [], 'source': '§69.25, §69.44, §69.57', 'map_left': True, 'legend_xy': (342, 310, 150)},
+    {'title': 'Seven classes lead, at a measured cost', 'images': [('file', 'final_img\\svm_vs_unet_v2.png')], 'tiles': [('66.0% · 79.9%', 'the SVM on classes 1–4, seven classes against four: a rule set first would keep the four'), ('−25.7', "points of Crater's producer's accuracy; shown anyway, for the new classes"), ('41.9% · 42.0%', "the SVM's balanced accuracy, seven against four (U-Net 56.9%, 56.7%): no gain in balance")], 'points': [], 'source': '§68.4, §69.24–69.26, §69.34'},
+    {'title': 'What lifted the U-Net: the retrainings set out first', 'images': [('file', 'final_img\\extra_runs.png')], 'side_h': 370, 'tile_cols': 1, 'tiles': [('84.7%', 'balanced, both changes; 78.1% and 77.6% alone, 56.9% neither'), ('89.3%', 'added polygons alone, by accuracy; hills −37.4, lava tube −38.6'), ('86.8%', 'trained again: score within a point, edifice 8.7% against 16.3%'), ('88.5%', 'squares on the extra edifice: edifice 6.7% against 15.4%; Crater halved')], 'points': [], 'source': '§69.86, §69.88, §69.91, §69.93, §69.106, §69.125, §69.126'},
 ]
 
 LIMITS = [   # (number, head, text); the (§…) go to the speaker notes. Eight became six on 12-01 (KB §69.185)
@@ -500,13 +550,18 @@ CONCLUSION_TILES = [   # (the number, what it says): the conclusions as six tile
 ANSWER = ("The answer: for these 8-bit, region-stretched mosaics, no. Calibrated thermal data is the test the "
           "question deserves.")
 
-NEXT_STEPS = [
-    "Continue the candidate review at both type areas and digitize breached craters by hand",
-    "Have an analyst check the traced lava margins (H1) and map rilles at a finer scale (H2)",
-    "Correct the seven-class maps: the SVM's excess fluvial channel and lost Crater, the U-Net's small edifices and "
-    "lava tube",
-    "Relabel the probability sample with an analyst who passes its check, for unbiased accuracies and class areas",
-    "Calibrated thermal data: THEMIS inertia across ±60° (24 tiles, about 60 GB) and photo-interpreted material labels",
+NEXT_STEPS = [   # (the limit's number, what it counts, the step that answers it); drawn limit -> step since KB §69.186
+    ("3,791 of 9,287", "candidates reviewed",
+     "Continue the candidate review at both type areas and digitize breached craters by hand"),
+    ("86", "traced lava margins, unchecked",
+     "Have an analyst check the traced lava margins (H1) and map rilles at a finer scale (H2)"),
+    ("31.9%", "of ±60° drawn as fluvial channel",
+     "Correct the seven-class maps: the SVM's excess fluvial channel and lost Crater, the U-Net's small edifices and "
+     "lava tube"),
+    ("87.6 → 49.6", "polygons, then random points",
+     "Relabel the probability sample with an analyst who passes its check, for unbiased accuracies and class areas"),
+    ("|r| ≈ 0.1", "the 8-bit mosaics against TES",
+     "Calibrated thermal data: THEMIS inertia across ±60° (24 tiles, about 60 GB) and photo-interpreted material labels"),
 ]
 
 NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider); numbers as on the slides
@@ -530,10 +585,10 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "three landform families; a test of the thermal infrared; and a score for every product against something it "
         "never saw. Every number in this talk is a held-out or reference score, not agreement with training data.",
     "Athabasca Valles: lava or water?":
-        "Athabasca Valles is the lava type area. The outlined unit lAv is the geologic map's young volcanic unit, and "
-        "its crater density, 1,122 per million km², is the lowest in the window, as a young surface's should be. "
-        "Viking colour already tracks calibrated inertia here (r −0.55); the thermal index does not. The talk "
-        "returns here at the end with the answer.",
+        "Athabasca Valles is the lava type area, and its history is the question. It was read as a water-carved "
+        "outflow channel, then as a channel draped by flood lava. The outlined unit lAv is the geologic map's young "
+        "volcanic unit. Can visible and thermal infrared tell lava from water here? The talk returns here at the "
+        "end with the answer.",
     "Part: Building the mosaic":
         "Part one: how four datasets in three coordinate frames were put on one grid.",
     "What was built: from four sources to the results":
@@ -575,9 +630,9 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "table.",
     "On calibrated material labels the thermal pair adds about a point":
         "Scored directly on calibrated material labels, thermal adds about a point and passes its decision rule in 2 "
-        "of 15 runs, while dropping Viking costs 8.5–26.1 points. Given map coordinates, thermal helps in no run, so "
-        "where it helped it was standing in for location. Within 10 km tiles night IR does rank THEMIS inertia well "
-        "(ρ +0.603 at Ius). The lead maps themselves carry little material information (Cramér's V 0.220 and 0.257).",
+        "of 15 runs, while dropping Viking costs 8.5–26.1 points. Given map coordinates, thermal helps in none of 8 "
+        "runs, so where it helped it was standing in for location. That night IR does rank THEMIS inertia within "
+        "10 km is a finding of its own, near the end.",
     "Part: Landforms":
         "Part three: craters, channels and lava flows, each against an independent reference.",
     "Basins ≥ 20 km: the large craters":
@@ -621,7 +676,8 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "is not.",
     "Does thermal infrared improve the classification? (T1)":
         "T1, the thermal question for classification. Leaving out the thermal bands costs 1.36 points at 200 m and "
-        "1.97 at 400 m, both resolved; by balanced accuracy the gain disappears. Thermal helps craters and hills and "
+        "1.97 at 400 m, both resolved, and a second implementation finds +1.3; by balanced accuracy the gain "
+        "disappears, 63.1% against 63.4%. Thermal helps craters and hills and "
         "hurts lava tube. For the seven-class U-Net, training without thermal gives 81.2% against 87.5%, a drop not "
         "resolved by block.",
     "Mapped, the thermal bands change 14.9% of the map":
@@ -660,7 +716,8 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
     "Back to Athabasca Valles: what told the lava apart":
         "Back at Athabasca Valles. The thermal pair did not tell the lava apart: the index is uncorrelated with "
         "calibrated inertia here. No band finds the lava contacts much above chance. What does mark the lava is the "
-        "crater catalogue's density and the channels' form. So, for these 8-bit, region-stretched mosaics, the "
+        "crater catalogue's density, lowest on the lava unit, though the automated detector reverses that order, and "
+        "the channels' form, shallow on the lava. So, for these 8-bit, region-stretched mosaics, the "
         "answer is no; calibrated thermal data is the next test.",
     "Original work: five products, and who each is for":
         "What the project leaves that is not available anywhere else, and who each piece is for. The co-registered "
@@ -736,7 +793,8 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         " 49.6% on a probability sample. H1 and H2 are not supported. So, for these mosaics, the answer is no; "
         "calibrated thermal data is the next test.",
     "What next":
-        "Five next steps, the first two cheapest: continue the review, and have an analyst check the traced margins "
+        "Five next steps, each under the limit it answers, the first two cheapest: continue the review, and have an "
+        "analyst check the traced margins "
         "and map rilles more finely. Then correct the seven-class maps, relabel the probability sample, and bring in "
         "calibrated thermal inertia. Every map, script and model is public in the release.",
     "Questions":
@@ -746,14 +804,16 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
 
 BIBLIOGRAPHY_SLIDES = [   # (slide title, keys of Deliverables\Final\paper\references.bib), formatted by the builder:
     # two slides since the scoring and valley-map works were added (KB §69.173)
-    ("Bibliography: data and Mars science", [
+    # split by data / everything else since KB §69.195, so the two slides are of a length
+    ("Bibliography: the data and the instruments", [
         "Archinal2003", "USGS2009Viking", "Christensen2004", "Edwards2011", "Fergason2018", "Smith2001", "Jaumann2007",
-        "Christensen2001", "Putzig2007", "Ruff2002", "Fergason2006", "Malin2007", "Dickson2024", "Tanaka2014",
-        "Robbins2012", "Hynek2010", "Alemanno2018", "Gazetteer", "Burr2002", "Jaeger2007", "Jaeger2010"]),
-    ("Bibliography: methods, software and this project's data", [
+        "Christensen2001", "Fergason2006", "Malin2007", "Dickson2024", "Tanaka2014", "Robbins2012", "Hynek2010",
+        "Alemanno2018", "Gazetteer", "Edwards2026data"]),
+    ("Bibliography: Mars science, methods and software", [
+        "Putzig2007", "Ruff2002", "Burr2002", "Jaeger2007", "Jaeger2010",
         "Jenson1988", "OCallaghan1984", "Strahler1957", "Cortes1995", "Lin2017", "Ronneberger2015", "Hubert1985",
         "Cohen1960", "Congalton1991", "Brodersen2010", "Kunsch1989", "Olofsson2014", "Roberts2017",
-        "ArcGISPro", "GDAL", "Edwards2026data"]),
+        "ArcGISPro", "GDAL"]),
 ]
 BIBLIOGRAPHY = [k for _, keys in BIBLIOGRAPHY_SLIDES for k in keys]
 
