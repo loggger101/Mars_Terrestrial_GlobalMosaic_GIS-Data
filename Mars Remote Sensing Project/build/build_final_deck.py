@@ -708,16 +708,37 @@ def verdict_slide(prs, group):
     s = new(prs, title, group)
     n, gap = len(F.HYPOTHESES), 6 * PT
     rh = int((BOTTOM - 8 * PT - BODY_Y - (n - 1) * gap) / n)
+    # the evidence drawn: one or two bars on the row's own scale (a bar with a low end is a range), a dashed mark for
+    # chance where there is one, and a short note (a sentence of numbers until KB §69.198)
+    ex, lab_w, trk_w, val_w = MARGIN + 446 * PT, 96 * PT, 128 * PT, 78 * PT
+    nx = ex + lab_w + trk_w + 6 * PT + val_w
+    bh, pitch = 9 * PT, 16 * PT
     for k, (hid, claim, _, _) in enumerate(F.HYPOTHESES):
-        kind, word, why = F.VERDICTS[hid]
+        kind, word, (bars, mark, note) = F.VERDICTS[hid]
         color, glyph = STATUS[kind]
         y = BODY_Y + k * (rh + gap)
         card(s, MARGIN, y, CONTENT_W, rh)
         dot(s, MARGIN + 12 * PT, y + (rh - 30 * PT) // 2, 30 * PT, hid, fill=color, size=10.5)
-        middle(s, MARGIN + 56 * PT, y, 292 * PT, rh, claim, 14, color=WHITE)
-        say(shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN + 360 * PT, y + (rh - 26 * PT) // 2, 130 * PT, 26 * PT,
+        middle(s, MARGIN + 56 * PT, y, 238 * PT, rh, claim, 13.5, color=WHITE)
+        say(shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN + 306 * PT, y + (rh - 26 * PT) // 2, 124 * PT, 26 * PT,
                   color, round_=0.5), glyph + "  " + word, 12)
-        middle(s, MARGIN + 506 * PT, y, CONTENT_W - 522 * PT, rh, why, 12.5)
+        by = y + (rh - (len(bars) - 1) * pitch - bh) // 2
+        tx = ex + lab_w
+        for j, bar in enumerate(bars):
+            label, v, top, text = bar[:4]
+            lo = bar[4] if len(bar) > 4 else 0
+            yy = by + j * pitch
+            middle(s, ex, yy - 4 * PT, lab_w - 6 * PT, bh + 8 * PT, label, 10.5, color=MUTED)
+            shape(s, MSO_SHAPE.RECTANGLE, tx, yy, trk_w, bh, mix(TINT, NAVY, 0.55))
+            x0 = tx + int(trk_w * lo / top)
+            shape(s, MSO_SHAPE.RECTANGLE, x0, yy, max(tx + int(trk_w * v / top) - x0, 2 * PT), bh,
+                  SKY if j == 0 else GREY)
+            middle(s, tx + trk_w + 6 * PT, yy - 4 * PT, val_w, bh + 8 * PT, text, 11, color=WHITE if j == 0 else INK,
+                   bold=j == 0)
+        if mark is not None:
+            mx = tx + int(trk_w * mark / bars[0][2])
+            rule(s, mx, by - 4 * PT, mx, by + (len(bars) - 1) * pitch + bh + 4 * PT, PALE, 1.0, dash=True)
+        middle(s, nx, y, RIGHT - 10 * PT - nx, rh, note, 10.5, color=MUTED)
     speak(s, title, "; ".join("%s %s" % (r[0], r[3]) for r in F.HYPOTHESES))
 
 
@@ -768,6 +789,56 @@ def timeline(s, items, x, y, w):
         line(s, x + 28 * PT, yy + 24 * PT, w - 28 * PT, 40 * PT, what, 14, color=WHITE if now else INK,
              bold=now)
     return y + len(items) * rh - 14 * PT
+
+
+def node(s, x, y, w, h, name, lines, accent=False, tag=None):
+    """One box of a drawn diagram: an optional tag, its name, then its lines; the accent (one per diagram) outlined."""
+    sh = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, h, mix(TINT, SKY, 0.18) if accent else TINT, round_=0.06)
+    if accent:
+        sh.line.fill.solid()
+        sh.line.fill.fore_color.rgb = SKY
+        sh.line.width = Emu(int(1.5 * PT))
+    tf = textbox(s, x + 14 * PT, y + 8 * PT, w - 28 * PT, h - 16 * PT)
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    first = True
+    for text, size, kw in ([(tag, 9.5, dict(bold=True, color=SKY, spacing=1.2))] if tag else []) + \
+            [(name, 20 if accent else 15, dict(bold=not accent, color=WHITE, **({"font": HEAD} if accent else {})))] + \
+            [(t, 12, dict(color=INK)) for t in lines]:
+        p = tf.paragraphs[0] if first else tf.add_paragraph()
+        no_bullet(p)
+        p.space_before = Emu(0 if first else 3 * PT)
+        style(p.add_run(), size, **kw).text = text
+        first = False
+    return sh
+
+
+def pipeline_slide(prs, f):
+    """The project as a data flow, drawn in the deck's colours (a white figure with 15 boxes until KB §69.196): the
+    sources onto one grid, three products from it, each by its own path to the result the talk reaches. Arrows run
+    straight and level, drawn before the boxes; the one grid is the single accent."""
+    s = new(prs, f["title"], f.get("group"))
+    p = f["pipeline"]
+    rh, rg = 96 * PT, 28 * PT
+    full = 3 * rh + 2 * rg
+    top = BODY_Y + (BOTTOM - BODY_Y - full) // 2
+    cy = [top + i * (rh + rg) + rh // 2 for i in range(3)]
+    xs, ws = MARGIN, 150 * PT
+    xg, wg = xs + ws + 40 * PT, 150 * PT
+    xp, wp = xg + wg + 40 * PT, 170 * PT
+    xr = xp + wp + 120 * PT
+    wr = RIGHT - xr
+    rule(s, xs + ws, cy[1], xg, cy[1], MUTED, 1.5, arrow=True)
+    for i, r in enumerate(p["rows"]):
+        rule(s, xg + wg, cy[i], xp, cy[i], MUTED, 1.5, arrow=True)
+        rule(s, xp + wp, cy[i], xr, cy[i], MUTED, 1.5, arrow=True)
+        tf = line(s, xp + wp + 4 * PT, cy[i] - 26 * PT, xr - xp - wp - 8 * PT, 16 * PT, r["via"], 10.5, color=MUTED)
+        tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+    node(s, xs, top, ws, full, *p["sources"])
+    node(s, xg, top, wg, full, *p["grid"], accent=True)
+    for i, r in enumerate(p["rows"]):
+        node(s, xp, cy[i] - rh // 2, wp, rh, *r["product"])
+        node(s, xr, cy[i] - rh // 2, wr, rh, *r["result"], tag=r["part"])
+    return s
 
 
 def tile_row(s, items, y):
@@ -857,34 +928,44 @@ def limits_slide(prs, group):
     s = new(prs, "Limits", group)
     gap = 14 * PT
     cw, ch = (CONTENT_W - gap) // 2, int((BOTTOM - BODY_Y - 2 * gap) / 3)
-    nw = 142 * PT
-    for k, (num, h, body) in enumerate(F.LIMITS):
+    # each limit drawn: its head, its number as a bar on its own scale (two bars where the limit is a drop), one
+    # short line (a number and two or three sentences until KB §69.197)
+    lab_w, val_w, bh, pitch = 132 * PT, 92 * PT, 11 * PT, 19 * PT
+    for k, (h, bars, body) in enumerate(F.LIMITS):
         x, y = MARGIN + (k % 2) * (cw + gap), BODY_Y + (k // 2) * (ch + gap)
         card(s, x, y, cw, ch)
-        middle(s, x + 16 * PT, y, nw - 16 * PT, ch, num, 20, color=SKY).paragraphs[0].runs[0].font.name = HEAD
-        rule(s, x + nw, y + 16 * PT, x + nw, y + ch - 16 * PT, HAIR, 1.25)
-        tf = textbox(s, x + nw + 16 * PT, y + 14 * PT, cw - nw - 32 * PT, ch - 24 * PT)
-        p = tf.paragraphs[0]
-        no_bullet(p)
-        style(p.add_run(), 15, bold=True, color=SKY).text = h
-        p = tf.add_paragraph()
-        no_bullet(p)
-        p.space_before = Emu(3 * PT)
-        style(p.add_run(), 13.5, color=INK).text = KB_REF.sub("", body).rstrip(".") + "."
-    speak(s, "Limits", "; ".join("%s %s" % (h, ", ".join(KB_REF.findall(body))) for _, h, body in F.LIMITS))
+        ix, iw = x + 18 * PT, cw - 36 * PT
+        line(s, ix, y + 10 * PT, iw, 22 * PT, h, 15, bold=True, color=SKY)
+        track_x, track_w = ix + lab_w, iw - lab_w - val_w
+        by = y + 40 * PT + (2 - len(bars)) * pitch // 2
+        for j, (label, v, top, text) in enumerate(bars):
+            yy = by + j * pitch
+            middle(s, ix, yy - 4 * PT, lab_w - 8 * PT, bh + 8 * PT, label, 11.5, color=MUTED)
+            shape(s, MSO_SHAPE.RECTANGLE, track_x, yy, track_w, bh, mix(TINT, NAVY, 0.55))
+            shape(s, MSO_SHAPE.RECTANGLE, track_x, yy, max(int(track_w * v / top), 2 * PT), bh, SKY)
+            middle(s, track_x + track_w + 8 * PT, yy - 4 * PT, val_w - 8 * PT, bh + 8 * PT, text, 12, color=WHITE,
+                   bold=True)
+        line(s, ix, y + ch - 30 * PT, iw, 20 * PT, KB_REF.sub("", body).strip().rstrip("."), 12.5, color=INK)
+    speak(s, "Limits", "; ".join("%s %s" % (h, ", ".join(KB_REF.findall(body))) for h, _, body in F.LIMITS))
 
 
 def conclusions_slide(prs, group):
     """The conclusions as six numbers, each with what it says, and the answer beneath (KB §69.185)."""
     s = speak(new(prs, "Conclusions", group), "Conclusions", "§69.151 and the paper's Conclusions")
-    gap = 14 * PT
-    tw, th = (CONTENT_W - 2 * gap) // 3, 150 * PT
-    for k, (num, text) in enumerate(F.CONCLUSION_TILES):
-        x, y = MARGIN + (k % 3) * (tw + gap), BODY_Y + (k // 3) * (th + gap)
-        card(s, x, y, tw, th)
-        line(s, x + 18 * PT, y + 14 * PT, tw - 36 * PT, 44 * PT, num, 32, font=HEAD, color=SKY)
-        line(s, x + 18 * PT, y + 66 * PT, tw - 36 * PT, th - 74 * PT, text, 14, color=INK)
-    ay = BODY_Y + 2 * (th + gap)
+    # the question's answer as a scorecard: what it asks about, the verdict as the board's chip, what decided it
+    # (six number tiles until KB §69.198)
+    head(s, MARGIN, BODY_Y, CONTENT_W, "Can the mosaic tell them apart?")
+    gap, top, n = 10 * PT, BODY_Y + 26 * PT, len(F.CONCLUSIONS)
+    ay = BOTTOM - 64 * PT
+    rh = (ay - 14 * PT - top - (n - 1) * gap) // n
+    for k, (what, kind, word, why) in enumerate(F.CONCLUSIONS):
+        color, glyph = STATUS[kind]
+        y = top + k * (rh + gap)
+        card(s, MARGIN, y, CONTENT_W, rh)
+        middle(s, MARGIN + 22 * PT, y, 190 * PT, rh, what, 20, color=WHITE).paragraphs[0].runs[0].font.name = HEAD
+        say(shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN + 216 * PT, y + (rh - 28 * PT) // 2, 150 * PT, 28 * PT,
+                  color, round_=0.5), glyph + "  " + word, 13)
+        middle(s, MARGIN + 388 * PT, y, CONTENT_W - 404 * PT, rh, why, 15, color=INK)
     band = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN, ay, CONTENT_W, BOTTOM - ay, mix(TINT, BLUE, 0.55),
                  round_=0.12)
     say(band, F.ANSWER, 16, color=WHITE, align=PP_ALIGN.LEFT)
@@ -898,7 +979,7 @@ def catalogue_slide(prs, kick):
     s = new(prs, title, kick)
     n, gap = len(F.ORIGINAL_WORK), 12 * PT
     tw, th = (CONTENT_W - (n - 1) * gap) // n, 360 * PT
-    ih = tw * 9 // 10
+    ih = th - 166 * PT                       # the picture takes the room the limit line left (tw * 0.9 until KB §69.197)
     for k, p in enumerate(F.ORIGINAL_WORK):
         x, y = MARGIN + k * (tw + gap), BODY_Y
         card(s, x, y, tw, th)
@@ -908,7 +989,7 @@ def catalogue_slide(prs, kick):
         line(s, x + 12 * PT, yy, iw, 34 * PT, p["product"], 13, bold=True, color=WHITE)
         line(s, x + 12 * PT, yy + 38 * PT, iw, 40 * PT, p["hero"], 16, font=HEAD, color=SKY)
         line(s, x + 12 * PT, yy + 82 * PT, iw, 32 * PT, "For: " + p["user"], 12, color=INK)
-        line(s, x + 12 * PT, yy + 120 * PT, iw, 30 * PT, "Limit: " + p["limit"], 11, italic=True, color=MUTED)
+        # each product's limit was a line here until KB §69.197: the limits slide draws them
         line(s, x + 12 * PT, y + th - 22 * PT, iw, 14 * PT, p["where"], 9.5, color=MUTED)
     for sh in s.shapes:
         if sh.shape_type == 13:
@@ -1024,7 +1105,7 @@ def contribution_slides(prs, kick):
 def question_slide(prs, group):
     """The question and the four goals, as the interim's goals slide."""
     s = speak(new(prs, "The question and the goals", group), "The question and the goals", "§14.4")
-    line(s, MARGIN, BODY_Y, CONTENT_W, 90 * PT, F.QUESTION, 19, font=HEAD, italic=True, color=INK)
+    line(s, MARGIN, BODY_Y, CONTENT_W, 90 * PT, F.QUESTION, 23, font=HEAD, italic=True, color=WHITE)   # 19 pt until the history left it (KB §69.197)
     gap = 16 * PT
     cw = int((CONTENT_W - 3 * gap) / 4)
     for i, (h, g) in enumerate(F.GOALS):     # a word or two large, one line beneath (KB §69.185)
@@ -1076,6 +1157,8 @@ for f in F.FIGURES:
         scoring_slide(prs, group)
     elif f.get("special") == "evidence":
         speak(evidence_slide(prs, dict(f, group=group)), f["title"], f["source"])
+    elif f.get("special") == "pipeline":
+        speak(pipeline_slide(prs, dict(f, group=group)), f["title"], f["source"])
     else:
         speak(figure_slide(prs, dict(f, group=group)), f["title"], f["source"])
 
@@ -1098,15 +1181,14 @@ gap = 14 * PT
 n = len(F.NEXT_STEPS)
 cw = int((CONTENT_W - (n - 1) * gap) / n)
 head(s, MARGIN, BODY_Y, CONTENT_W, "A limit, and the step that answers it")
-ty, th = BODY_Y + 26 * PT, 82 * PT           # the limits as outlined tiles, led by their numbers (KB §69.186)
+# the limits as outlined tiles, named as on the limits slide (KB §69.186; led by the limits' numbers, which the limits
+# slide repeated, until KB §69.197)
+ty, th = BODY_Y + 26 * PT, 64 * PT
 sy = ty + th + 34 * PT
-# the numbers at one size, the longest fitting its tile (0.9: Cambria runs wider than the Calibri measured)
-fit = min(22, int(2 * min(0.9 * 22 * (cw - 28 * PT) / text_width(num, 22) for num, _, _ in F.NEXT_STEPS)) / 2.0)
-for i, (num, what, text) in enumerate(F.NEXT_STEPS):
+for i, (limit, text) in enumerate(F.NEXT_STEPS):
     x = MARGIN + i * (cw + gap)
     outline(s, x, ty, cw, th, HAIR, 1.25)
-    line(s, x + 14 * PT, ty + 10 * PT, cw - 28 * PT, 30 * PT, num, fit, font=HEAD, color=SKY)
-    line(s, x + 14 * PT, ty + 44 * PT, cw - 28 * PT, th - 48 * PT, what, 11.5, color=MUTED)
+    middle(s, x + 14 * PT, ty, cw - 28 * PT, th, limit, 13.5, color=SKY, bold=True)
     rule(s, x + cw // 2, ty + th + 6 * PT, x + cw // 2, sy - 6 * PT, SKY, 1.5, arrow=True)
     card(s, x, sy, cw, 196 * PT)
     dot(s, x + 14 * PT, sy + 14 * PT, 26 * PT, i + 1, size=12)
