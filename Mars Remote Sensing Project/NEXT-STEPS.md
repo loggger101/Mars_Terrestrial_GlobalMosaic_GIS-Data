@@ -262,7 +262,7 @@ training polygons, the held-out scores and the tests.
 | 05 | the 29–30 Sep GUI SVMs checked | ✓ | appendix |
 | 14 | validation of the review | if reviewing has started | ✓ |
 
-**Status, 11-17:** the final paper (51 pages, 47 figures) and deck (69 slides since 11-29, §69.161–§69.175) are built and read; the sheets above
+**Status, 11-17:** the final paper (51 pages, 47 figures) and deck (66 slides since 12-01, §69.185, redesigned through 12-02, §69.198) are built and read; the sheets above
 are in them as the paper's figures name. **Final report outline** (as planned 10-18; the paper follows it): 1 question and hook (Athabasca) · 2 data and
 the ±60° decision · 3 co-registration and the frames trap · 4 the thermal pair: what it can and cannot do ·
 5 craters · 6 channels · 7 lava flows · 8 classification and accuracy · 9 limits · 10 what next. Each section
