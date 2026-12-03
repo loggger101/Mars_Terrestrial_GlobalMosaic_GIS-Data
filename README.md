@@ -54,7 +54,7 @@ The prospectus asked whether a co-registered visible and thermal-infrared mosaic
 
 ## Status
 
-**The work is finished.** The maps and data are final as of 12 November 2026, the paper as of 17 November, when six layouts and the map of where the thermal bands change the classification were added (its keywords and title-page header were corrected on 23 and 29 November, no result changing), and the deck as of 29 November, for the final due **8 December 2026**; no run is in progress, and every result is in the paper, the deck and the knowledge base. The project was closed on 29 November with the tag and release [`final-2026-11-29`](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases/tag/final-2026-11-29) (the paper, the presentation and the last rasters).
+**The work is finished.** The maps and data are final as of 12 November 2026, the paper as of 17 November, when six layouts and the map of where the thermal bands change the classification were added (its keywords and title-page header were corrected on 23 and 29 November, no result changing), and the deck as of 29 November, redesigned on 1 and 2 December with no result changing, for the final due **8 December 2026**; no run is in progress, and every result is in the paper, the deck and the knowledge base. The project was closed on 29 November with the tag and release [`final-2026-11-29`](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases/tag/final-2026-11-29) (the paper, the presentation and the last rasters).
 
 | Part of the project | State |
 |---|---|
