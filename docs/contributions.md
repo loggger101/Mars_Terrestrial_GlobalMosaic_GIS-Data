@@ -1,9 +1,9 @@
 # Original work: what this project adds
 
 What this project made or found that is not available anywhere else, and that someone else could actually use:
-each piece with what it is good for and its limit. The final presentation gives the same in its last part, "What the project leaves" (thirteen slides: the overview,
-the stack, the labels, the benchmarks, the review layers, where to trust the maps, the findings, the night-IR and terrain
-findings, who can use it, how to use it, the traceable record, and what next); the paper gives it at length.
+each piece with what it is good for and its limit. The final presentation gives the same in its last part, "What the project leaves" (eleven slides: the overview,
+the five products and who each is for, the stack, the labels, the benchmarks, the review layers, where to trust the maps,
+the night-IR and terrain findings, how to get, read and check it, and what next; KB §69.185); the paper gives it at length.
 "KB §N" is a section of the project's
 [knowledge base](../Mars%20Remote%20Sensing%20Project/PROJECT-KNOWLEDGE.md), which holds every number below
 (KB §69.163–§69.169).
