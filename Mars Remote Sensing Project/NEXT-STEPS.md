@@ -40,7 +40,7 @@ of 8 Dec is the author's.**
   T1 is mapped over ±60° too (§69.148–§69.151).
 - **The review and the hand work: closed** (§6; the author's decision of 11-10, §69.105, §69.152). The agent's
   readings are marked as its own; the paper calls them an automated process.
-- **The deliverables:** the paper, 51 pages and 47 figures, and the deck, 67 slides (a 49-slide talk, a two-slide bibliography, 14 backup slides) since the corrections of 11-28 and 11-29 (§69.161–§69.175), the redrawing and design passes of 12-01 to 12-04 (§69.185–§69.204, §69.206–§69.210) and the prospectus's questions added on 12-04 (§69.205), both built, read and
+- **The deliverables:** the paper, 51 pages and 47 figures, and the deck, 67 slides (a 49-slide talk, a two-slide bibliography, 14 backup slides) since the corrections of 11-28 and 11-29 (§69.161–§69.175), the redrawing and design passes of 12-01 to 12-05 (§69.185–§69.204, §69.206–§69.212) and the prospectus's questions added on 12-04 (§69.205), both built, read and
   checked by `verify_interim.py` (§69.145–§69.151); the release `data-2026-11-12` (§69.130) with
   `derivatives-2026-11-11` and `derivatives-2026-10-06`; the README written as finished work (D43, §69.130); the Pro
   project holds 63 maps and 32 layouts (§69.150). The interim went in on 5 Nov and was presented on 10 Nov.
@@ -262,7 +262,7 @@ training polygons, the held-out scores and the tests.
 | 05 | the 29–30 Sep GUI SVMs checked | ✓ | appendix |
 | 14 | validation of the review | if reviewing has started | ✓ |
 
-**Status, 11-17:** the final paper (51 pages, 47 figures) and deck (67 slides since 12-04, §69.205, redesigned through 12-05, §69.210) are built and read; the sheets above
+**Status, 11-17:** the final paper (51 pages, 47 figures) and deck (67 slides since 12-04, §69.205, redesigned through 12-05, §69.212) are built and read; the sheets above
 are in them as the paper's figures name. **Final report outline** (as planned 10-18; the paper follows it): 1 question and hook (Athabasca) · 2 data and
 the ±60° decision · 3 co-registration and the frames trap · 4 the thermal pair: what it can and cannot do ·
 5 craters · 6 channels · 7 lava flows · 8 classification and accuracy · 9 limits · 10 what next. Each section
@@ -476,7 +476,7 @@ in the paper and the final deck. Left for the freeze, each drafted in `v2_drafts
 | where | today | true since |
 |---|---|---|
 | before the acknowledgments | — | W7, block 13, and W6, block 12: applied 11-10 (§69.105; no DOI, D23) |
-| the PDF and the final deck | **done**: the paper 51 pages since 11-17 (§69.151), the deck 67 slides since 12-04 (§69.205), redesigned through 12-05 (§69.210), both rebuilt and read; CI compiles the paper on every push (§69.42) | after the freeze's edits: `build_final_paper.py` with MiKTeX on the desktop, since CI's PDF is only a run artifact and the committed one is the drive's; `build_final_deck.py` on either machine; read every page; note the page count (the trial of §69.78, every block in and the `\VV` numbers at placeholder width, came to 22; the 11-10 trial of blocks 12, 13 and 15, 26, §69.103) |
+| the PDF and the final deck | **done**: the paper 51 pages since 11-17 (§69.151), the deck 67 slides since 12-04 (§69.205), redesigned through 12-05 (§69.212), both rebuilt and read; CI compiles the paper on every push (§69.42) | after the freeze's edits: `build_final_paper.py` with MiKTeX on the desktop, since CI's PDF is only a run artifact and the committed one is the drive's; `build_final_deck.py` on either machine; read every page; note the page count (the trial of §69.78, every block in and the `\VV` numbers at placeholder width, came to 22; the 11-10 trial of blocks 12, 13 and 15, 26, §69.103) |
 
 ### 12.2 Analyses that need no author time
 
