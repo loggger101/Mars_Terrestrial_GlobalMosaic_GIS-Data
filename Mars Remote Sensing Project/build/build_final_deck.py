@@ -328,7 +328,7 @@ def frame_row(s, f, p, height):
     return bottom
 
 
-def frame_grid(s, f, p, height):
+def frame_grid(s, f, p, height, centre=False):
     """A sheet's frames in a grid (f["grid_cols"] across, 2 by default) at one scale, each under its title as a
     12 pt caption, all within `height`; the sheet's key (slide text) beside the top row and its scale bar beside the
     bottom one, where it has them (KB §69.211: layout 15's 9 pt titles, drawn lAv swatch and scale bar on slides 4
@@ -343,7 +343,11 @@ def frame_grid(s, f, p, height):
     col_px = [max(b[2] - b[0] for b in boxes[c::cols]) for c in range(cols)]
     row_px = [max(b[3] - b[1] for b in boxes[r * cols:(r + 1) * cols]) for r in range(rows)]
     k = (height - rows * top - (rows - 1) * gap) / float(sum(row_px))
-    xs = [MARGIN + pad + sum(int(w * k) + gap for w in col_px[:c]) for c in range(cols)]
+    k = min(k, (CONTENT_W - (cols - 1) * gap - 2 * pad) / float(sum(col_px)))   # never wider than the content
+    x0 = MARGIN
+    if centre:                               # a wide sheet across the slide, centred as a wide figure (slide 10)
+        x0 += (CONTENT_W - sum(int(w * k) for w in col_px) - (cols - 1) * gap - 2 * pad) // 2
+    xs = [x0 + pad + sum(int(w * k) + gap for w in col_px[:c]) for c in range(cols)]
     ys = [BODY_Y + sum(top + int(h * k) + gap for h in row_px[:r]) for r in range(rows)]
     for i, (b, c) in enumerate(f["frames"]):
         x, y = xs[i % cols], ys[i // cols]
@@ -351,7 +355,7 @@ def frame_grid(s, f, p, height):
         assert text_lines(c, fw, 12) == 1, (f["title"], c)
         line(s, x, y - 2 * PT, fw, CAP_LINE + 2 * PT, c, 12, color=INK)
         add_pic(s, cropped(p, b), x, y + top, w=fw, h=int((b[3] - b[1]) * k))
-    w = xs[-1] + int(col_px[-1] * k) + pad - MARGIN
+    w = xs[-1] + int(col_px[-1] * k) + pad - x0
     foot = ys[-1] + top + int(row_px[-1] * k)
     if f.get("key"):
         cx, cw = MARGIN + w + 16 * PT, f["grid_side"] * PT
@@ -421,7 +425,7 @@ def split_legend(s, f, path):
                 add_pic(s, lg, lx, ly, w=lw, h=int(lw * lh_px / lw_px))
             ph = FIG_H
         if f.get("tiles"):                   # number tiles above the legend, two to a row where they fit (KB §69.192)
-            cols = 2 if tw >= 300 * PT else 1
+            cols = f.get("tile_cols") or (2 if tw >= 300 * PT else 1)   # tile_cols: two tiles stacked (KB §69.215)
             rows = -(-len(f["tiles"]) // cols)
             stat_tiles(s, f["tiles"], x, BODY_Y, tw, cols, (ph - (rows - 1) * 12 * PT) // rows)
         else:
@@ -537,7 +541,9 @@ def figure_slide(prs, f):
             if h > cap:
                 h = cap
                 w = int(h * aspect)
-            if f.get("frames"):               # frames side by side, their titles as captions (KB §69.210)
+            if f.get("frames") and f.get("grid_cols"):   # a 2 × 2 sheet's frames under captions (KB §69.213)
+                h = frame_grid(s, f, paths[0], cap, centre=True)[1]
+            elif f.get("frames"):             # frames side by side, their titles as captions (KB §69.210)
                 h = frame_row(s, f, paths[0], cap) - BODY_Y
             else:
                 add_pic(s, paths[0], MARGIN + (CONTENT_W - w) // 2, BODY_Y, w=w, h=h)
@@ -601,7 +607,11 @@ def figure_slide(prs, f):
             w = min(f["stack"] * PT, int(room / sum(1 / a for a in aspects)))
         y = BODY_Y
         for p, c in zip(paths, caps):
-            if c:
+            if isinstance(c, tuple):         # (left, right): a colour bar's two ends, over its ends (KB §69.214)
+                line(s, MARGIN, y - 2 * PT, w, cap_h, c[0], 12, color=INK)
+                line(s, MARGIN, y - 2 * PT, w, cap_h, c[1], 12, color=INK, align=PP_ALIGN.RIGHT)
+                y += cap_h
+            elif c:
                 line(s, MARGIN, y - 2 * PT, w, cap_h, c, 12, color=INK)
                 y += cap_h
             _, h = add_pic(s, p, MARGIN, y, w=w)
@@ -668,6 +678,9 @@ def map_key(s, spec, x, y, w, draw=True, size=11):
     nsw = max(len(sw) for _, sw in items)
     lab_x = nsw * (chip_w + 4 * PT) + 4 * PT
     lab_w = cw - lab_x - 4 * PT             # the label box: its text measured against this width
+    for label, _ in items:                   # no word wider than its label box (slide 26's key, set two columns in
+        for word in label.split(" "):        # 186 pt, broke "Norma / l / Groun / d", KB §69.215)
+            assert text_width(word, size, bold=False) <= lab_w - 2 * PT, (spec.get("title"), word, lab_w / PT)
     if spec.get("title"):
         n = text_lines(spec["title"], w - 4 * PT, size, True)
         if draw:
@@ -1143,6 +1156,27 @@ def node(s, x, y, w, h, name, lines, accent=False, tag=None):
     return sh
 
 
+def sources_node(s, x, y, w, h, name, items):
+    """The diagram's source box with each mosaic beside a chip in its layer colour, the colours slide 7's cards wear
+    (LAYER), so the two slides read as one key (KB §69.216); an item without a key is a plain line under them."""
+    shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, h, TINT, round_=0.06)
+    name_h, gap, pitch, chip = 24 * PT, 6 * PT, 20 * PT, 10 * PT
+    total = name_h + gap + len(items) * pitch
+    yy = y + (h - total) // 2
+    line(s, x + 14 * PT, yy, w - 28 * PT, name_h, name, 15, bold=True, color=WHITE)
+    yy += name_h + gap
+    tx = x + 14 * PT + chip + 6 * PT
+    for it in items:
+        text, key = it if isinstance(it, tuple) else (it, None)
+        lx = tx if key else x + 14 * PT
+        assert text_width(text, 12, bold=False) <= x + w - 14 * PT - lx - 2 * PT, text
+        if key:
+            sh = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x + 14 * PT, int(yy + 3 * PT), chip, chip, LAYER[key],
+                       round_=0.2)
+        line(s, lx, yy, x + w - 14 * PT - lx, pitch, text, 12, color=INK)
+        yy += pitch
+
+
 def pipeline_slide(prs, f):
     """The project as a data flow, drawn in the deck's colours (a white figure with 15 boxes until KB §69.196): the
     sources onto one grid, three products from it, each by its own path to the result the talk reaches. Arrows run
@@ -1153,8 +1187,8 @@ def pipeline_slide(prs, f):
     full = 3 * rh + 2 * rg
     top = BODY_Y + (BOTTOM - BODY_Y - full) // 2
     cy = [top + i * (rh + rg) + rh // 2 for i in range(3)]
-    xs, ws = MARGIN, 150 * PT
-    xg, wg = xs + ws + 40 * PT, 150 * PT
+    xs, ws = MARGIN, 166 * PT                # wider, for the layer chips (KB §69.216)
+    xg, wg = xs + ws + 32 * PT, 150 * PT
     xp, wp = xg + wg + 40 * PT, 170 * PT
     xr = xp + wp + 120 * PT
     wr = RIGHT - xr
@@ -1164,7 +1198,7 @@ def pipeline_slide(prs, f):
         rule(s, xp + wp, cy[i], xr, cy[i], MUTED, 1.5, arrow=True)
         tf = line(s, xp + wp + 4 * PT, cy[i] - 26 * PT, xr - xp - wp - 8 * PT, 16 * PT, r["via"], 10.5, color=MUTED)
         tf.paragraphs[0].alignment = PP_ALIGN.CENTER
-    node(s, xs, top, ws, full, *p["sources"])
+    sources_node(s, xs, top, ws, full, *p["sources"])
     node(s, xg, top, wg, full, *p["grid"], accent=True)
     for i, r in enumerate(p["rows"]):
         node(s, xp, cy[i] - rh // 2, wp, rh, *r["product"])
@@ -2110,6 +2144,21 @@ def get_it_slide(prs, kick):
                     "docs/scripts.md, build/logs/, .github/workflows/")
 
 
+def balanced(s, x, y, w, h, text, size, **kw):
+    """Text in two lines broken at the ", " that best balances them (KB §69.214: the title's subtitle wrapped to
+    leave "Visible and Infrared" alone on slide 1, and broke "Impact / Craters" on slide 51)."""
+    cuts = [i for i in range(len(text)) if text.startswith(", ", i)]
+    cut = min(cuts, key=lambda i: abs(text_width(text[:i + 1], size, bold=False) - text_width(text[i + 2:], size,
+                                                                                               bold=False)))
+    a, b = text[:cut + 1], text[cut + 2:]
+    assert max(text_width(a, size, bold=False), text_width(b, size, bold=False)) <= w - 14 * PT, (a, b)
+    tf = line(s, x, y, w, h, a, size, **kw)
+    p = tf.paragraphs[0]
+    p.add_line_break()
+    style(p.add_run(), size, **kw).text = b
+    return tf
+
+
 def title_slide(prs):
     """The title slide, as the interim's (build_interim_live.py lines 401-412)."""
     s = blank(prs, dark=True)
@@ -2118,7 +2167,7 @@ def title_slide(prs):
     kicker(s, "Final presentation  ·  " + F.COURSE_NAME, y=152 * PT, dark=True)
     line(s, MARGIN, 170 * PT, 700 * PT, 70 * PT, F.DECK_TITLE, 54, font=HEAD, color=WHITE)
     subtitle = F.TITLE[len(F.DECK_TITLE) + 2:] if F.TITLE.startswith(F.DECK_TITLE + ": ") else F.TITLE   # not twice
-    line(s, MARGIN, 246 * PT, 500 * PT, 56 * PT, subtitle, 20, color=PALE)
+    balanced(s, MARGIN, 246 * PT, 500 * PT, 56 * PT, subtitle, 20, color=PALE)
     line(s, MARGIN, 322 * PT, 500 * PT, 22 * PT, F.AUTHOR, 16, bold=True, color=WHITE)
     line(s, MARGIN, 344 * PT, 500 * PT, 18 * PT, F.TALK_DATE + "  ·  data frozen " + F.FREEZE_DATE, 12, color=PALE)
     credit(s, CREDIT_VIS)
@@ -2130,6 +2179,7 @@ def title_slide(prs):
 KB_REF = re.compile(r"\s*\((§[^)]*)\)")      # "(§40.1, §43.2)" at the end of a limit: to the notes, off the slide
 SPOKEN = set()                               # the NOTES keys used; every one must be (KB §69.162)
 SCRIPT = []                                  # (slide id, NOTES key) in talk order, for the rehearsal script
+SECTION_STARTS = []                          # (name, slide id): PowerPoint's sections, set before the save (§69.219)
 
 
 def notes(s, text):
@@ -2151,9 +2201,29 @@ def speak(s, key, sources=None):
     return notes(s, text)
 
 
+def talk_parts():
+    """The talk's six parts, (name, line), read from FIGURES' sections and ORIGINAL_PART (the outline's and the
+    dividers' one source)."""
+    return [f["section"] for f in F.FIGURES if "section" in f] + [F.ORIGINAL_PART]
+
+
+def part_tracker(s, n, y=272 * PT):
+    """Where a part sits in the talk (KB §69.217): the outline's six numbered dots on a rule, each part's name under
+    its dot, the part opening in the deck's accent, the others dim; the dividers had only "Part 0n"."""
+    parts = talk_parts()
+    pitch, d = 104 * PT, 26 * PT
+    rule(s, MARGIN + d // 2, y + d // 2, MARGIN + (len(parts) - 1) * pitch + d // 2, y + d // 2, MUTED, 1.0)
+    for i, (head, _) in enumerate(parts):
+        x = MARGIN + i * pitch
+        now = i + 1 == n
+        dot(s, x, y, d, "%02d" % (i + 1), fill=SKY if now else TINT, color=NAVY if now else MUTED, size=11)
+        assert text_lines(head, pitch - 10 * PT, 10.5, bold=True) <= 2, head
+        line(s, x, y + d + 6 * PT, pitch - 10 * PT, 30 * PT, head, 10.5, bold=now, color=WHITE if now else MUTED)
+
+
 def divider(prs, number, head, blurb, night, kick=None):
     """A part's opening: the Ius mosaic, a veil, the part's number, name and one line (the interim's results slide).
-    kick replaces "Part <number>" (the appendix's, KB §69.168)."""
+    kick replaces "Part <number>" (the appendix's, KB §69.168); a numbered part shows where it sits (§69.217)."""
     s = blank(prs, dark=True)
     bg, cr = (NIGHT, CREDIT_NIGHT) if night else (VISIBLE, CREDIT_VIS)
     hero_image(s, bg, CANYON, cr, GRID)
@@ -2161,8 +2231,11 @@ def divider(prs, number, head, blurb, night, kick=None):
     kicker(s, kick or "Part " + number, y=112 * PT, dark=True)
     line(s, MARGIN, 130 * PT, CONTENT_W, 56 * PT, head, 44, font=HEAD, color=WHITE)
     line(s, MARGIN, 192 * PT, 620 * PT, 40 * PT, blurb, 16, color=PALE)
+    if number:
+        part_tracker(s, int(number))
     credit(s, cr)
     no_footer.append(len(prs.slides._sldIdLst))
+    SECTION_STARTS.append((head, s.slide_id))
     return speak(s, "Part: " + head)
 
 
@@ -2192,12 +2265,13 @@ def question_slide(prs, group):
 prs = deck()
 no_footer = []                               # slide numbers that carry no footer
 title_slide(prs)
+SECTION_STARTS.append(("Opening", prs.slides[0].slide_id))
 
 
 def outline_slide(prs):
     """The talk in six parts, the last, the original work, on a card (KB §69.168). The parts are read from FIGURES'
     sections and ORIGINAL_PART, so the outline cannot drift from the deck."""
-    parts = [f["section"] for f in F.FIGURES if "section" in f] + [F.ORIGINAL_PART]
+    parts = talk_parts()
     s = new(prs, "The talk in six parts", "Outline")
     row = 60 * PT
     for i, (head, blurb) in enumerate(parts):
@@ -2336,6 +2410,8 @@ def bibliography(keys):
 total = len(F.BIBLIOGRAPHY)
 for title, keys in F.BIBLIOGRAPHY_SLIDES:                # two slides, each in two balanced columns (KB §69.173)
     s = new(prs, title, "Sources")
+    if title == F.BIBLIOGRAPHY_SLIDES[0][0]:
+        SECTION_STARTS.append(("Sources", s.slide_id))
     refs = bibliography(keys)
     gap = 24 * PT
     cw = (CONTENT_W - gap) // 2
@@ -2356,10 +2432,11 @@ for title, keys in F.BIBLIOGRAPHY_SLIDES:                # two slides, each in t
 
 # ------------------------------------------------------------ the close, after the bibliography
 s = blank(prs, dark=True)
+SECTION_STARTS.append(("Questions", s.slide_id))
 hero_image(s, VISIBLE, CANYON, CREDIT_VIS, GRID)
 veil(s, [(0, 97), (45, 93), (100, 38)])
 line(s, MARGIN, 170 * PT, 700 * PT, 70 * PT, "Questions?", 54, font=HEAD, color=WHITE)
-line(s, MARGIN, 246 * PT, 560 * PT, 56 * PT, F.TITLE, 18, color=PALE)
+balanced(s, MARGIN, 246 * PT, 560 * PT, 56 * PT, F.TITLE, 18, color=PALE)
 line(s, MARGIN, 322 * PT, 560 * PT, 22 * PT, F.AUTHOR + "  ·  " + F.COURSE_NAME, 14, color=WHITE)
 credit(s, CREDIT_VIS)
 speak(s, "Questions")
@@ -2373,17 +2450,21 @@ first = len(prs.slides._sldIdLst) + 1          # the number the first backup sli
 half = (len(F.APPENDIX) + 1) // 2
 gap = 24 * PT
 cw = (CONTENT_W - gap) // 2
+contents, entries, backups = s, [], []      # each entry its own box, a link to its slide (KB §69.218)
 for c, col in enumerate((F.APPENDIX[:half], F.APPENDIX[half:])):
-    tf = textbox(s, MARGIN + c * (cw + gap), BODY_Y, cw, BOTTOM - BODY_Y)
     for i, f in enumerate(col):
-        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        tf = textbox(s, MARGIN + c * (cw + gap), BODY_Y + i * 25.2 * PT, cw, 22 * PT)
+        p = tf.paragraphs[0]
         no_bullet(p)
-        p.space_before = Emu(0 if i == 0 else 6 * PT)
-        style(p.add_run(), 16, bold=True, color=SKY).text = "%d   " % (first + c * half + i)
+        num = "%d   " % (first + c * half + i)
+        assert text_width(num + f["title"], 16, bold=False) <= cw - 4 * PT, f["title"]
+        style(p.add_run(), 16, bold=True, color=SKY).text = num
         style(p.add_run(), 16, color=INK).text = f["title"]
+        entries.append((tf._parent, first + c * half + i))
 speak(s, "Backup slides: contents")
 for f in F.APPENDIX:
     s = figure_slide(prs, dict(f, group="Appendix"))
+    backups.append(s)
     # say: what the notes tell when the slide shows it rather than writes it (slide 58's key, KB §69.212)
     notes(s, "Backup slide, for questions. " + " ".join(p.rstrip(".") + "." for p in f.get("say") or f["points"])
           + "\n\nSources: the project's knowledge base (PROJECT-KNOWLEDGE.md) " + f["source"] + ".")
@@ -2393,13 +2474,31 @@ footer(prs, F.DECK_TITLE + "  ·  Final presentation", set(no_footer))
 from mars_theme import FOOT_Y                 # the footer line
 ABBR_X = MARGIN + 190 * PT
 by_id = {sl.slide_id: sl for sl in prs.slides}
-placed = set()
+placed, abbr_ids = set(), set()
 for sid, key in SCRIPT:
     if key in F.ABBREVIATIONS and key not in placed:
         line(by_id[sid], ABBR_X, FOOT_Y - 3 * PT, W - MARGIN - 50 * PT - ABBR_X, 22 * PT, F.ABBREVIATIONS[key], 8.5,
              color=MUTED)
         placed.add(key)
+        abbr_ids.add(sid)
 assert placed == set(F.ABBREVIATIONS), "abbreviations for no slide: %s" % (set(F.ABBREVIATIONS) - placed)
+# In questions, the backup slides are reached by a click (KB §69.218): each contents entry jumps to its slide, and
+# each backup slide's footer band carries a link back, left of its number, where no abbreviation sits
+def link(box, target):
+    """A jump to a slide on an empty, unfilled rectangle over the text: a text box's own click action exports to
+    PDF with a hidden 1.2 pt black copy of its text, a run's link underlined (both tried, KB §69.218)."""
+    ov = shape(box.part.slide, MSO_SHAPE.RECTANGLE, box.left, box.top, box.width, box.height, None)
+    ov.click_action.target_slide = target
+
+
+assert len(entries) == len(backups) == len(F.APPENDIX)
+for (box, number), sl in zip(entries, backups):
+    assert prs.slides.index(sl) + 1 == number, (number, prs.slides.index(sl) + 1)
+    link(box, sl)
+    assert sl.slide_id not in abbr_ids, number   # the footer band's middle is the abbreviations' place
+    tf = line(sl, W - MARGIN - 150 * PT, FOOT_Y - 2 * PT, 120 * PT, 14 * PT, "\u2190 Contents", 10.5, bold=True,
+              align=PP_ALIGN.RIGHT, color=SKY)
+    link(tf._parent, contents)
 silent = [i for i, sl in enumerate(prs.slides, 1) if not sl.notes_slide.notes_text_frame.text.strip()]
 assert not silent, "slides without a speaker note: %s" % silent
 unused = sorted(set(F.NOTES) - SPOKEN)
@@ -2440,6 +2539,73 @@ def tie_last_words(shapes):
     return n
 
 
+def alt_texts(prs):
+    """Each picture's alt text names what it shows (KB §69.219): the slide's title, then the picture's own caption,
+    the slide text set just above it (or, failing that, just below), so slide 4's four maps no longer share one
+    description and slide 33's say more than 'image.png'. A picture that already names itself (the photographs'
+    credits, the QR code) keeps its text."""
+    from mars_theme import TITLE_Y
+    clean = lambda x: re.sub(r"\s+", " ", x.replace("\u00a0", " ").replace("\u2011", "-")).strip()
+    out = []
+    for n, sl in enumerate(prs.slides, 1):
+        texts = [sh for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip() and sh.shape_type != 13]
+        heads = [clean(sh.text_frame.text) for sh in texts if sh.top == TITLE_Y and sh.left == MARGIN]
+        title = heads[0] if heads else None   # new()'s title box; a divider or the close has none
+        for pic in [sh for sh in sl.shapes if sh.shape_type == 13]:
+            el = pic._element.nvPicPr.cNvPr
+            d = el.get("descr") or ""
+            if d and d != title and not re.search(r"\.(png|jpe?g)$", d):
+                continue
+            def near(tx, below):
+                ov = min(tx.left + tx.width, pic.left + pic.width) - max(tx.left, pic.left)
+                if ov < 0.5 * min(tx.width, pic.width) or clean(tx.text_frame.text) == title:
+                    return False
+                if below:
+                    return pic.top + pic.height - 3 * PT <= tx.top <= pic.top + pic.height + 16 * PT
+                return pic.top - 30 * PT <= tx.top + tx.height <= pic.top + 3 * PT
+            assert title, (n, d)                  # a picture to describe sits on a titled slide
+            cap = [tx for tx in texts if near(tx, False)] or [tx for tx in texts if near(tx, True)]
+            # two captions over one picture are a scale's ends (slide 18's colour bar): read as a range
+            cap = " – ".join(clean(tx.text_frame.text) for tx in sorted(cap, key=lambda tx: tx.left))
+            el.set("descr", title + ((" " if title[-1] in "?!." else ". ") + cap if cap else ""))
+            out.append((n, el.get("descr")))
+    return out
+
+
+ALT = alt_texts(prs)
+assert not any(re.search(r"\.(png|jpe?g)$", d) for _, d in ALT), ALT
+
+
+def sections(prs):
+    """PowerPoint's sections (KB §69.219): the opening, each part from its divider, the sources, the close and the
+    backup slides, so the slide sorter and the thumbnails group the 67 slides as the talk does. Ids are fixed
+    (uuid5 of the name) so a rebuild repeats the file."""
+    import uuid
+    from lxml import etree
+    P14 = "http://schemas.microsoft.com/office/powerpoint/2010/main"
+    P = "http://schemas.openxmlformats.org/presentationml/2006/main"
+    order = [sl.slide_id for sl in prs.slides]
+    starts = sorted(SECTION_STARTS, key=lambda ns: order.index(ns[1]))
+    assert starts[0][1] == order[0] and len({n for n, _ in starts}) == len(starts), starts
+    root = prs.part._element
+    ext_lst = root.find("{%s}extLst" % P)
+    if ext_lst is None:
+        ext_lst = etree.SubElement(root, "{%s}extLst" % P)
+    ext = etree.Element("{%s}ext" % P, uri="{521415D9-36F7-43E2-AB2F-B90AF26B5E84}")
+    lst = etree.SubElement(ext, "{%s}sectionLst" % P14, nsmap={"p14": P14})
+    bounds = [order.index(sid) for _, sid in starts] + [len(order)]
+    for (name, _), a, b in zip(starts, bounds, bounds[1:]):
+        sec = etree.SubElement(lst, "{%s}section" % P14, name=name,
+                               id="{%s}" % str(uuid.uuid5(uuid.NAMESPACE_URL, "mars-final-deck/" + name)).upper())
+        ids = etree.SubElement(sec, "{%s}sldIdLst" % P14)
+        for sid in order[a:b]:
+            etree.SubElement(ids, "{%s}sldId" % P14, id=str(sid))
+    ext_lst.insert(0, ext)
+    return [(name, b - a) for (name, _), a, b in zip(starts, bounds, bounds[1:])]
+
+
+SECTIONS = sections(prs)
+assert sum(k for _, k in SECTIONS) == len(prs.slides), SECTIONS
 tied = sum(tie_last_words(sl.shapes) for sl in prs.slides)
 
 cp = prs.core_properties                      # python-pptx's defaults name its own author (KB §69.9)
