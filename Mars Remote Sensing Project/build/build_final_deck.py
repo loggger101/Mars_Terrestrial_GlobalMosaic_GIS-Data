@@ -224,8 +224,9 @@ def cropped(path, box):
     """A picture cut to box (left, top, right, bottom, source pixels), in memory like tight(): a full layout sheet's
     map frame without its title and notes (KB §69.165). Returns the key add_pic and png_size take."""
     key = "%s|crop%s" % (path, box)
-    if key not in _TIGHT:
-        im = Image.open(path).convert("RGB").crop(box)
+    if key not in _TIGHT:                    # path may itself be a crop ("|" in its key): a frame cut from it (KB
+        # §69.211); a file is cut from its own pixels, never from tight()'s copy cached under its name
+        im = Image.open(io.BytesIO(_TIGHT[path][0]) if "|" in path else path).convert("RGB").crop(box)
         buf = io.BytesIO()
         im.save(buf, "PNG")
         _TIGHT[key] = (buf.getvalue(), im.size)
@@ -327,7 +328,44 @@ def frame_row(s, f, p, height):
     return bottom
 
 
-def scale_bar(s, x, y, length, km, size=11):
+def frame_grid(s, f, p, height):
+    """A sheet's frames in a grid (f["grid_cols"] across, 2 by default) at one scale, each under its title as a
+    12 pt caption, all within `height`; the sheet's key (slide text) beside the top row and its scale bar beside the
+    bottom one, where it has them (KB §69.211: layout 15's 9 pt titles, drawn lAv swatch and scale bar on slides 4
+    and 33; layout 20's titles and key on 41; layout 22's titles on 46). f["frames"]: (box in p's pixels, caption);
+    f["grid_side"]: the key column's width, pt. A light frame keeps its white mat clear of the captions. Returns the
+    width and height taken (to the last frame's foot, its mat aside)."""
+    boxes = [b for b, _ in f["frames"]]
+    cols = f.get("grid_cols", 2)
+    rows = -(-len(boxes) // cols)
+    pad = MAT if light(cropped(p, boxes[0])) else 0
+    gap, top = 12 * PT + pad, CAP_LINE + 2 * PT + pad
+    col_px = [max(b[2] - b[0] for b in boxes[c::cols]) for c in range(cols)]
+    row_px = [max(b[3] - b[1] for b in boxes[r * cols:(r + 1) * cols]) for r in range(rows)]
+    k = (height - rows * top - (rows - 1) * gap) / float(sum(row_px))
+    xs = [MARGIN + pad + sum(int(w * k) + gap for w in col_px[:c]) for c in range(cols)]
+    ys = [BODY_Y + sum(top + int(h * k) + gap for h in row_px[:r]) for r in range(rows)]
+    for i, (b, c) in enumerate(f["frames"]):
+        x, y = xs[i % cols], ys[i // cols]
+        fw = int((b[2] - b[0]) * k)
+        assert text_lines(c, fw, 12) == 1, (f["title"], c)
+        line(s, x, y - 2 * PT, fw, CAP_LINE + 2 * PT, c, 12, color=INK)
+        add_pic(s, cropped(p, b), x, y + top, w=fw, h=int((b[3] - b[1]) * k))
+    w = xs[-1] + int(col_px[-1] * k) + pad - MARGIN
+    foot = ys[-1] + top + int(row_px[-1] * k)
+    if f.get("key"):
+        cx, cw = MARGIN + w + 16 * PT, f["grid_side"] * PT
+        room = foot - (SCALE_H + 10 * PT if f.get("scale") else 0)
+        assert map_key(s, f["key"], cx, BODY_Y + top, cw, draw=False) <= room, f["title"]
+        map_key(s, f["key"], cx, BODY_Y + top, cw)
+        if f.get("scale"):               # the bar serves every frame (one extent), so it has no title
+            scale_bar(s, cx, foot - SCALE_H, (f["scale"]["px"][1] - f["scale"]["px"][0]) * k, f["scale"]["km"],
+                      title=None)
+        w = int(cx + cw - MARGIN)
+    return int(w), int(foot - BODY_Y)
+
+
+def scale_bar(s, x, y, length, km, size=11, title="Scale of B"):
     """A layout's scale bar as shapes (KB §69.210): `km` = (divisions, km in each) from its script, `length` the
     bar's length on the slide (its length in the export times the frame's scale); alternate divisions filled, a
     label at each division, as the export's 'Double Alternating Scale Bar' with labels at divisions; its title
@@ -344,7 +382,8 @@ def scale_bar(s, x, y, length, km, size=11):
                        WHITE if i % 2 == 0 else NAVY)
         seg_sh.line.color.rgb = WHITE
         seg_sh.line.width = Emu(int(1.0 * PT))
-    line(s, int(x + length + 8 * PT), int(by - 3.5 * PT), 80 * PT, 14 * PT, "Scale of B", size, bold=True, color=INK)
+    if title:                                # none where the bar serves every frame (frame_grid's, one extent)
+        line(s, int(x + length + 8 * PT), int(by - 3.5 * PT), 80 * PT, 14 * PT, title, size, bold=True, color=INK)
     return y + SCALE_H
 
 
@@ -454,11 +493,16 @@ def figure_slide(prs, f):
         aspect = px_w / float(px_h)
         side_h = f.get("side_h", 0) * PT or FIG_H   # side_h (pt): a wide figure drawn left at this height
         if side_h * aspect <= SIDE_MAX_W or f.get("side_h"):   # a tall figure: figure left, takeaways right
-            w, fh = add_pic(s, paths[0], MARGIN, BODY_Y, h=side_h)
+            if f.get("frames"):               # a 2 × 2 sheet's frames, titles, key and scale bar as slide text (§69.211)
+                w, fh = frame_grid(s, f, paths[0], side_h)
+            else:
+                w, fh = add_pic(s, paths[0], MARGIN, BODY_Y, h=side_h)
             x = MARGIN + w + 24 * PT
             tw = RIGHT - x
-            if f.get("tiles") or f.get("compare") or f.get("timeline"):   # beside the figure, points beneath
-                y = BODY_Y                                                    # (KB §69.187)
+            if f.get("tiles") or f.get("compare") or f.get("timeline") or f.get("side_keys"):   # beside the
+                y = BODY_Y                                                    # figure, points beneath (§69.187)
+                for k in f.get("side_keys", []):   # keys at the column's head (KB §69.212)
+                    y = map_key(s, k, x, y, min(tw, 330 * PT)) + 18 * PT
                 if f.get("timeline"):         # a reading's history as dated steps (KB §69.194)
                     y = timeline(s, f["timeline"], x, y + 6 * PT, tw) + 10 * PT
                 if f.get("tiles"):
@@ -469,6 +513,8 @@ def figure_slide(prs, f):
                                    (fh - (rows - 1) * 12 * PT) // rows if alone else None) + 6 * PT
                 if f.get("compare"):
                     y = compare_panel(s, f["compare"], x, y, tw) + 10 * PT
+                for k in f.get("after_keys", []):   # a key under them: slide 46's colour scale (KB §69.212)
+                    y = map_key(s, k, x, y + 8 * PT, tw) + 10 * PT
                 if f.get("answer"):           # the takeaway in the answer band of slides 33 and 36 (KB §69.195)
                     foot = BODY_Y + fh + (MAT if light(paths[0]) else 0)   # its foot on the figure's (or its mat's)
                     bh = min(foot - y, 84 * PT)
@@ -611,7 +657,8 @@ def map_key(s, spec, x, y, w, draw=True, size=11):
     outline, line or dot on the map's grey ground; chip: their width, pt), a note under. Measures without drawing
     when draw is False. Returns the y under it."""
     # a number keeps its unit and "≥" its number on their line, as in the tiles (slide 43 broke "≥ 1 / km", §69.210)
-    items = [(UNIT.sub("\u00a0", GE.sub("\\1\u00a0", lab)), sw) for lab, sw in spec["items"]]
+    # and a hyphenated word stays whole ("lava-flow" broke at its hyphen on slide 9, §69.211)
+    items = [(HYPHEN.sub("\u2011", UNIT.sub("\u00a0", GE.sub("\\1\u00a0", lab))), sw) for lab, sw in spec["items"]]
     if spec.get("iou"):                      # make_fig_map_agreement.py's legend: each class with its IoU
         iou = _log("map_agreement_v3.json")[spec["iou"]]["classes"]
         items = [("%s  %.2f" % (lab, iou[lab]["iou"] or 0) if lab in iou else lab, sw) for lab, sw in items]
@@ -638,6 +685,8 @@ def map_key(s, spec, x, y, w, draw=True, size=11):
         for (r, c), (label, swatches) in zip(order, items):
             cx, cy = x + c * cw, tops[r] + (min(heights[r], 16 * PT) - chip_h) / 2.0
             for j, sw in enumerate(swatches):
+                if sw is None:               # no symbol of this kind for the item: its place left empty (§69.211)
+                    continue
                 rgb, kind = RGBColor(*sw[0]), sw[1]
                 sx = int(cx + j * (chip_w + 4 * PT))
                 chip = shape(s, MSO_SHAPE.RECTANGLE, sx, int(cy), int(chip_w), int(chip_h),
@@ -653,9 +702,16 @@ def map_key(s, spec, x, y, w, draw=True, size=11):
                 elif kind == "line":         # a line's colour and weight, as the script draws it
                     rule(s, sx + 2 * PT, cy + chip_h / 2.0, sx + chip_w - 2 * PT, cy + chip_h / 2.0, rgb,
                          max(1.0, min(wd, 6.0)))
-                elif kind == "dot":
-                    shape(s, MSO_SHAPE.OVAL, int(sx + chip_w / 2 - 2.5 * PT), int(cy + chip_h / 2 - 2.5 * PT),
-                          int(5 * PT), int(5 * PT), rgb)
+                elif kind == "dot":          # its third value, if any, the symbol's size in pt (graduated sizes)
+                    d = (sw[2] if len(sw) > 2 else 5) * PT
+                    shape(s, MSO_SHAPE.OVAL, int(sx + chip_w / 2 - d / 2), int(cy + chip_h / 2 - d / 2),
+                          int(d), int(d), rgb)
+                elif kind == "ring":         # a point drawn as a circle's edge: (rgb, "ring", width, size pt)
+                    d = (sw[3] if len(sw) > 3 else 9) * PT
+                    o = shape(s, MSO_SHAPE.OVAL, int(sx + chip_w / 2 - d / 2), int(cy + chip_h / 2 - d / 2),
+                              int(d), int(d), None)
+                    o.line.color.rgb = rgb
+                    o.line.width = Emu(int(wd * PT))
             tf = textbox(s, int(cx + lab_x), int(tops[r]), int(lab_w), int(heights[r]),
                          anchor=MSO_ANCHOR.TOP)
             p = tf.paragraphs[0]
@@ -821,8 +877,8 @@ def layers_slide(prs, group):
     rule(s, MARGIN, ax, RIGHT, ax, PALE, 1.25)
     for um in (0.3, 1, 3, 10, 30):
         rule(s, xs(um), ax, xs(um), ax + 5 * PT, PALE, 1)
-        line(s, xs(um) - 20 * PT, ax + 7 * PT, 40 * PT, 12 * PT, "%g" % um, 10, align=PP_ALIGN.CENTER, color=MUTED)
-    line(s, RIGHT - 240 * PT, ax + 21 * PT, 240 * PT, 12 * PT, F.SPECTRUM["axis"], 10, align=PP_ALIGN.RIGHT,
+        line(s, xs(um) - 20 * PT, ax + 7 * PT, 40 * PT, 14 * PT, "%g" % um, 10.5, align=PP_ALIGN.CENTER, color=MUTED)
+    line(s, RIGHT - 240 * PT, ax + 21 * PT, 240 * PT, 14 * PT, F.SPECTRUM["axis"], 10.5, align=PP_ALIGN.RIGHT,
          color=MUTED, italic=True)
     top, ch, gap = 258 * PT, 240 * PT, 12 * PT
     cw = (CONTENT_W - 4 * gap) // 5
@@ -838,7 +894,7 @@ def layers_slide(prs, group):
             gradient(sq, RAINBOW, angle=45)
         lx = x + 14 * PT + side + 10 * PT
         line(s, lx, base - 32 * PT, 90 * PT, 16 * PT, "%d m" % cell, 14, bold=True, color=WHITE)
-        line(s, lx, base - 14 * PT, 90 * PT, 12 * PT, F.SPECTRUM["cells"], 9.5, color=MUTED)
+        line(s, lx, base - 15 * PT, 90 * PT, 14 * PT, F.SPECTRUM["cells"], 10.5, color=MUTED)
         line(s, x + 14 * PT, base + 12 * PT, cw - 28 * PT, 84 * PT, sees, 13, color=INK)
     speak(s, title, "§3, §18.3, §20, §24.1")
 
@@ -908,9 +964,9 @@ def scoring_slide(prs, group):
             fill = SKY if b in test else (GREY if b in train else EMPTY)
             shape(s, MSO_SHAPE.RECTANGLE, x0 + (i + 12) * c + g, y0 + (3 - j) * c + g, c - 2 * g, c - 2 * g, fill)
     for k, lat in enumerate(("60°N", "0°", "60°S")):
-        line(s, MARGIN, y0 + k * 4 * c - 6 * PT, 30 * PT, 12 * PT, lat, 9.5, align=PP_ALIGN.RIGHT, color=MUTED)
+        line(s, MARGIN, y0 + k * 4 * c - 7 * PT, 30 * PT, 14 * PT, lat, 10.5, align=PP_ALIGN.RIGHT, color=MUTED)
     for k, lon in enumerate(("180°W", "90°W", "0°", "90°E", "180°E")):
-        line(s, x0 + k * 6 * c - 20 * PT, y0 + 8 * c + 3 * PT, 40 * PT, 12 * PT, lon, 9.5, align=PP_ALIGN.CENTER,
+        line(s, x0 + k * 6 * c - 22 * PT, y0 + 8 * c + 3 * PT, 44 * PT, 14 * PT, lon, 10.5, align=PP_ALIGN.CENTER,
              color=MUTED)
     ly = y0 + 8 * c + 22 * PT
     for k, (fill, text) in enumerate(((SKY, S["test"]), (GREY, S["train"]))):
@@ -922,12 +978,12 @@ def scoring_slide(prs, group):
     rx, m = 548 * PT, 46 * PT
     head(s, rx, BODY_Y, RIGHT - rx, S["matrix_head"])
     mx0, my0 = rx + 92 * PT, BODY_Y + 66 * PT
-    line(s, mx0, BODY_Y + 24 * PT, 3 * m, 12 * PT, S["cols"] + "  →", 10, bold=True, align=PP_ALIGN.CENTER,
+    line(s, mx0, BODY_Y + 23 * PT, 3 * m, 14 * PT, S["cols"] + "  →", 10.5, bold=True, align=PP_ALIGN.CENTER,
          color=MUTED)
-    line(s, rx - 10 * PT, my0 - 20 * PT, 98 * PT, 12 * PT, S["rows"] + "  ↓", 10, bold=True, align=PP_ALIGN.RIGHT,
+    line(s, rx - 10 * PT, my0 - 21 * PT, 98 * PT, 14 * PT, S["rows"] + "  ↓", 10.5, bold=True, align=PP_ALIGN.RIGHT,
          color=MUTED)
     for k, name in enumerate(S["classes"]):
-        line(s, mx0 + k * m, BODY_Y + 40 * PT, m, 24 * PT, name, 9.5, align=PP_ALIGN.CENTER, color=PALE)
+        line(s, mx0 + k * m, BODY_Y + 39 * PT, m, 26 * PT, name, 10.5, align=PP_ALIGN.CENTER, color=PALE)
         line(s, rx - 18 * PT, my0 + k * m + m // 2 - 7 * PT, 98 * PT, 14 * PT, name, 10.5, align=PP_ALIGN.RIGHT,
              color=PALE)
         for j in range(3):
@@ -1026,6 +1082,7 @@ def verdict_chip(s, hid):
 UNIT = re.compile(r"(?<=\d) (?=(?:m|km|km²|µm|m/km|s|tiu)\b)")   # the space between a number and its unit
 KAPPA = re.compile(r"κ (?=[\d−-])")   # and the space after κ, before its value (KB §69.206)
 GE = re.compile(r"([≥≤]) (?=\d)")       # and a bound its number (KB §69.210)
+HYPHEN = re.compile(r"(?<=[a-z])-(?=[a-z])")   # a word joined by a hyphen, in a map key (KB §69.211)
 
 
 def stat_tiles(s, items, x, y, w, cols, th=None):
@@ -1146,7 +1203,7 @@ def compare_panel(s, c, x, y, w):
     mx = rx + int((cw - vw) * v / 100.0)
     end = y + len(c["rows"]) * rh
     rule(s, mx, y + 4 * PT, mx, end, MUTED, 1.0, dash=True)
-    tf = line(s, mx - 60 * PT, end + 2 * PT, 120 * PT, 14 * PT, text, 9.5, color=MUTED)
+    tf = line(s, mx - 60 * PT, end + 2 * PT, 120 * PT, 14 * PT, text, 10.5, color=MUTED)
     tf.paragraphs[0].alignment = PP_ALIGN.CENTER
     return end + 18 * PT
 
@@ -1727,7 +1784,9 @@ def line_chart(s, c, x, y, w, h):
             for (a, b), (cx, cy) in zip(pts, xy):
                 marker(s, cx, cy, kind, SERIES[colour], 6 * PT if dash else c.get("marker", 7.5) * PT)
                 if k in c.get("point_labels", ()):
-                    tf = line(s, int(cx - 20 * PT), int(cy - 19 * PT), 40 * PT, 14 * PT, (c["point_fmts"][i] if "point_fmts" in c else c.get("point_fmt", "%.1f")) % b, 10.5,
+                    # a point's label clear of the panel's title (KB §69.211)
+                    assert not title or cy - 19 * PT >= py + 16 * PT, (c["data"], title, b)
+                    tf = line(s,int(cx - 20 * PT), int(cy - 19 * PT), 40 * PT, 14 * PT, (c["point_fmts"][i] if "point_fmts" in c else c.get("point_fmt", "%.1f")) % b, 10.5,
                               color=WHITE)
                     tf.paragraphs[0].alignment = PP_ALIGN.CENTER
         if p.get("mark"):                    # one point ringed and named (mark_label, its value formatted in)
@@ -1892,7 +1951,10 @@ def evidence_slide(prs, f):
     """Back at Athabasca Valles: the type-area figure left; right, each line of evidence as a row with its verdict
     chip and the numbers behind it as bars, the deciding one bright; the answer in a band beneath (KB §69.186)."""
     s = new(prs, f["title"], f.get("group"))
-    w, h = add_pic(s, image_path(*f["images"][0]), MARGIN, BODY_Y, h=f["side_h"] * PT)
+    if f.get("frames"):                      # the sheet's frames, titles, key and scale bar as slide text (§69.211)
+        w, h = frame_grid(s, f, image_path(*f["images"][0]), f["side_h"] * PT)
+    else:
+        w, h = add_pic(s, image_path(*f["images"][0]), MARGIN, BODY_Y, h=f["side_h"] * PT)
     x0 = MARGIN + w + 24 * PT
     cw = RIGHT - x0
     band_y = BODY_Y + h + 16 * PT
@@ -1925,7 +1987,7 @@ def evidence_slide(prs, f):
             v, text = r["mark"]
             mx = bar_x + int(bar_w * v / top)
             rule(s, mx, by - 4 * PT, mx, by + (nb - 1) * pitch + bh + 4 * PT, MUTED, 1.0, dash=True)
-            tf = line(s, mx - 50 * PT, by + (nb - 1) * pitch + bh + 5 * PT, 100 * PT, 14 * PT, text, 9.5, color=MUTED)
+            tf = line(s, mx - 50 * PT, by + (nb - 1) * pitch + bh + 5 * PT, 100 * PT, 14 * PT, text, 10.5, color=MUTED)
             tf.paragraphs[0].alignment = PP_ALIGN.CENTER
     band = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN, band_y, CONTENT_W, BOTTOM - band_y, mix(TINT, BLUE, 0.55),
                  round_=0.12)
@@ -2001,7 +2063,7 @@ def catalogue_slide(prs, kick):
         line(s, x + 12 * PT, yy + 38 * PT, iw, 40 * PT, p["hero"], 16, font=HEAD, color=SKY)
         line(s, x + 12 * PT, yy + 82 * PT, iw, 32 * PT, "For: " + p["user"], 12, color=INK)
         # each product's limit was a line here until KB §69.197: the limits slide draws them
-        line(s, x + 12 * PT, y + th - 22 * PT, iw, 14 * PT, p["where"], 9.5, color=MUTED)
+        line(s, x + 12 * PT, y + th - 22 * PT, iw, 14 * PT, p["where"], 10.5, color=MUTED)
     for sh in s.shapes:
         if sh.shape_type == 13:
             sh._element.nvPicPr.cNvPr.set("descr", title)
@@ -2322,7 +2384,8 @@ for c, col in enumerate((F.APPENDIX[:half], F.APPENDIX[half:])):
 speak(s, "Backup slides: contents")
 for f in F.APPENDIX:
     s = figure_slide(prs, dict(f, group="Appendix"))
-    notes(s, "Backup slide, for questions. " + " ".join(p.rstrip(".") + "." for p in f["points"])
+    # say: what the notes tell when the slide shows it rather than writes it (slide 58's key, KB §69.212)
+    notes(s, "Backup slide, for questions. " + " ".join(p.rstrip(".") + "." for p in f.get("say") or f["points"])
           + "\n\nSources: the project's knowledge base (PROJECT-KNOWLEDGE.md) " + f["source"] + ".")
 
 footer(prs, F.DECK_TITLE + "  ·  Final presentation", set(no_footer))

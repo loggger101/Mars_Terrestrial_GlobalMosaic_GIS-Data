@@ -21,6 +21,7 @@ Slide text is written in a neutral, impersonal voice.
 from content import DECK_TITLE, COURSE, TITLE                # unchanged since the prospectus
 from interim import BANDS, CORRELATION                         # the data slides are the interim's, unchanged
 import ast as _ast
+import json as _json
 import os as _os
 
 
@@ -90,14 +91,43 @@ def _figure_calls(script, func):
 
 
 def _figure_local(script, function, name):
-    """A list or value assigned inside one function of a figure script (its legend rows), read by _ev."""
+    """A list or value assigned inside one function of a figure script (its legend rows), read by _ev; name may be
+    an attribute target as written (`sym.renderer.symbol.color`, KB §69.211): the first such assignment."""
     env = _figure_env(script)
     for node in _figure_tree(script).body:
         if isinstance(node, _ast.FunctionDef) and node.name == function:
             for sub in _ast.walk(node):
-                if isinstance(sub, _ast.Assign) and any(getattr(t, "id", None) == name for t in sub.targets):
+                if isinstance(sub, _ast.Assign) and any(_ast.unparse(t) == name for t in sub.targets):
                     return _ev(sub.value, env)
     raise KeyError("%s.%s not in %s" % (function, name, script))
+
+
+def _figure_layers(script, function):
+    """The layers one function of a figure script adds, by the variable each is bound to (`ta = add(m, fc,
+    "Type areas")`): {variable: (args, keywords)}, read by _ev (KB §69.211)."""
+    env, out = _figure_env(script), {}
+    for node in _figure_tree(script).body:
+        if isinstance(node, _ast.FunctionDef) and node.name == function:
+            for sub in _ast.walk(node):
+                if (isinstance(sub, _ast.Assign) and isinstance(sub.targets[0], _ast.Name)
+                        and isinstance(sub.value, _ast.Call) and getattr(sub.value.func, "id", None) == "add"):
+                    out[sub.targets[0].id] = ([_ev(a, env) for a in sub.value.args],
+                                              {k.arg: _ev(k.value, env) for k in sub.value.keywords})
+    return out
+
+
+def _figure_layer_calls(script, function, func):
+    """The calls of func inside one function whose first argument is a layer variable (`outline(ta, (255, 255, 0),
+    2.2)`): {variable: (the other args, keywords)}, read by _ev (KB §69.211)."""
+    env, out = _figure_env(script), {}
+    for node in _figure_tree(script).body:
+        if isinstance(node, _ast.FunctionDef) and node.name == function:
+            for sub in _ast.walk(node):
+                if (isinstance(sub, _ast.Call) and getattr(sub.func, "id", None) == func and sub.args
+                        and isinstance(sub.args[0], _ast.Name)):
+                    out[sub.args[0].id] = ([_ev(a, env) for a in sub.args[1:]],
+                                           {k.arg: _ev(k.value, env) for k in sub.keywords})
+    return out
 
 
 def _figure_scalebar(script):
@@ -124,11 +154,12 @@ def _seen(rgb, transparency):
     return tuple(int(round(c + (255 - c) * transparency / 100.0)) for c in rgb)
 
 
-def _landform_key(script, layer, n, title, held_out, cols=None):
+def _landform_key(script, layer, n, title, held_out, cols=None, exact=False):
     """A landform map's key: each class's fill at the transparency the script gives the layer whose name starts
-    with `layer`, and with held_out the held-out label's outline in the class colour beside it."""
+    with `layer` (is `layer`, with exact), and with held_out the held-out label's outline in the class colour
+    beside it."""
     t = [kw["transparency"] for a, kw in _figure_calls(script, "add")
-         if len(a) > 2 and isinstance(a[2], str) and a[2].startswith(layer)]
+         if len(a) > 2 and isinstance(a[2], str) and (a[2] == layer if exact else a[2].startswith(layer))]
     assert len(t) == 1, (script, layer, t)
     return dict(title=title, cols=cols or (2 if held_out else 1),
                 items=[(c, [(_seen(_COLOURS[c], t[0]), "fill")] + ([(_COLOURS[c], "outline")] if held_out else []))
@@ -154,6 +185,120 @@ def _review_key():
            if len(a) > 2 and isinstance(a[2], str) and a[2].startswith("Robbins")]
     return dict(title="Each review state: the channel as a line, the crater rim or depression as a box", cols=4,
                 items=items + alone + [(rob[0], [(_figure_env("make_validation_sheet.py")["COL"]["robbins"], "dot")])])
+
+
+def _box_key():
+    """Layout 16's legend as slide text (KB §69.211): make_dl_map.py's by_class_field calls, the RetinaNet boxes
+    outlined and the held-out labels filled at their opacity, in the class colours; a class has a box chip only
+    if the detector named it, as logs/dl_sheet.json (the layout's own numbers) counts its boxes."""
+    (box, _), (lab, lab_kw) = _figure_calls("make_dl_map.py", "by_class_field")
+    assert box[1] == "Class" and lab[1] == "Classname", (box, lab)
+    with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "logs", "dl_sheet.json"),
+              encoding="utf-8") as fh:
+        boxed = _json.load(fh)["boxes_by_class"]
+    return dict(title="The boxes outlined, the held-out labels filled faintly", cols=1,
+                items=[(c, [(_COLOURS[c], "outline", box[2]) if c in boxed else None,
+                            (_seen(_COLOURS[c], 100 - lab_kw["fill"]), "fill")]) for c in _CLASSES[:4]])
+
+
+def _locator_key():
+    """Layout 10's legend as slide text (KB §69.211): make_reference_maps.py's type-area outline and volcanic
+    units' fill at their layer's transparency, named as the script adds them (the export's legend shows these
+    two; the extent's outline is the map's edge)."""
+    s, fn = "make_reference_maps.py", "build_locator"
+    lay, out = _figure_layers(s, fn), _figure_layer_calls(s, fn, "outline")
+    fill = _figure_local(s, fn, "sym.renderer.symbol.color")["RGB"][:3]
+    return dict(cols=1, items=[(lay["ta"][0][2], [(out["ta"][0][0], "outline", out["ta"][0][1])]),
+                               (lay["v"][0][2], [(_seen(fill, lay["v"][1]["transparency"]), "fill")])])
+
+
+_LARGEST_BASIN_KM = 2697                     # Hellas, the largest basin candidate: the fifth size class's top (§28.11)
+
+
+def _basin_key():
+    """Layout 07's legend as slide text (KB §69.211): make_candidate_maps.py's graduated basin sizes (its
+    breakCount, minimum and maximum symbol sizes, spaced evenly as ArcGIS grades them; BASIN_BREAKS labelled as the
+    script labels them) and the IAU craters' ring."""
+    s, fn = "make_candidate_maps.py", "main"
+    lay = _figure_layers(s, fn)
+    n = _figure_local(s, fn, "sym.renderer.breakCount")
+    lo, hi = _figure_local(s, fn, "sym.renderer.minimumSymbolSize"), _figure_local(s, fn, "sym.renderer.maximumSymbolSize")
+    bounds = [_figure_local(s, fn, "lo")] + _figure_constant(s, "BASIN_BREAKS") + [_LARGEST_BASIN_KM]
+    assert len(bounds) == n + 1, bounds
+    rgb = tuple(_figure_local(s, fn, "br.symbol.color")["RGB"][:3])
+    ring = (tuple(_figure_local(s, fn, "sym.renderer.symbol.outlineColor")["RGB"][:3]), "ring",
+            _figure_local(s, fn, "sym.renderer.symbol.outlineWidth"), _figure_local(s, fn, "sym.renderer.symbol.size"))
+    return dict(title=lay["bas"][0][2], cols=1,
+                items=[("{:,.0f}–{:,.0f} km".format(a, b), [(rgb, "dot", lo + i * (hi - lo) / (n - 1.0))])
+                       for i, (a, b) in enumerate(zip(bounds, bounds[1:]))] + [(lay["iau"][0][2], [ring])])
+
+
+_LAV = [a for a, _ in _figure_calls("make_athabasca_layout.py", "outline")]
+assert len(_LAV) == 1, _LAV
+# Layout 15 on slides 4 and 33 (KB §69.211): its four frames cut free of their 9 pt titles, the titles as captions
+# (shortened to fit one line over a frame), its drawn lAv swatch as a key and its scale bar as shapes, from
+# make_athabasca_layout.py; boxes and the bar's length in the export's pixels
+_ATHABASCA = dict(frames=[((12, 55, 616, 559), "A  Viking MDIM 2.1 colour"),
+                          ((676, 55, 1280, 559), "B  THEMIS night IR"),
+                          ((12, 661, 616, 1165), "C  THEMIS day IR"),
+                          ((676, 661, 1280, 1165), "D  HRSC/MOLA DEM")],
+                  scale=dict(px=(1312, 1484), km=_figure_scalebar("make_athabasca_layout.py")),
+                  key=dict(cols=1, items=[(_figure_constant("make_athabasca_layout.py", "LAV"),
+                                           [(_LAV[0][1], "outline", _LAV[0][2])])]),
+                  grid_side=120)
+
+
+def _labels_key():
+    """Layout 20's legend as slide text (KB §69.211): make_v3_label_layout.py's legend(), its title and label
+    template from its text calls, the class fills from labelsets.COLOURS as the layout draws them (opaque), and the
+    held-out polygons' black outline from its rect call."""
+    s = "make_v3_label_layout.py"
+    texts = {a[4]: a[2] for a, _ in _figure_calls(s, "text") if len(a) > 4}
+    held = {a[4]: kw for a, kw in _figure_calls(s, "rect") if len(a) > 4}["key_held"]
+    return dict(title=texts["key_title"], cols=1,
+                items=[(texts["key_lab%d"] % (i + 1, c), [(_COLOURS[c], "fill")]) for i, c in enumerate(_CLASSES[:7])]
+                + [(texts["key_held_lab"], [(held["stroke"], "outline", held["stroke_w"])])])
+
+
+def _figure_styled(script, function):
+    """The layers one function of a figure script draws, in its order: (group variable, layer name, visible, style
+    function, its other args) for each line_style() or outline() call, paired with the name its variable last took
+    from add() (KB §69.212: digitising() binds one variable to three layers in turn)."""
+    env, names, out = _figure_env(script), {}, []
+    fn = next(n for n in _figure_tree(script).body if isinstance(n, _ast.FunctionDef) and n.name == function)
+    for st in fn.body:
+        c = st.value if isinstance(st, (_ast.Assign, _ast.Expr)) else None
+        if not isinstance(c, _ast.Call):
+            continue
+        name = getattr(c.func, "id", None)
+        if isinstance(st, _ast.Assign) and name == "add":
+            a = c.args
+            names[st.targets[0].id] = (getattr(a[4], "id", None) if len(a) > 4 else None, _ev(a[2], env),
+                                       _ev(a[3], env) if len(a) > 3 else True)
+        elif isinstance(st, _ast.Assign) and name == "group":
+            names[st.targets[0].id] = _ev(c.args[1], env)
+        elif isinstance(st, _ast.Expr) and name in ("line_style", "outline"):
+            grp, layer, visible = names[c.args[0].id]
+            out.append((names.get(grp), layer, visible, name, [_ev(a, env) for a in c.args[1:]]))
+    return out
+
+
+def _digitising_keys(counts):
+    """Layout 09's legend, which slide 58's crop leaves out, as two slide-text keys (KB §69.212): the visible layers
+    of make_candidate_maps.py's digitising() in its order, their colours and widths as its line_style() and
+    outline() calls set them, one key per group named as the script names it (its KB citation dropped, as every
+    slide's). A layer name's %s is the Athabasca prompt's short name (PROMPT); its %d the count arcpy takes at
+    export, `counts` here from the KB's table (§42.1)."""
+    import re
+    short = _figure_env("make_candidate_maps.py")["PROMPT"]["ath"][1]
+    keys = {}
+    for grp, layer, visible, how, a in _figure_styled("make_candidate_maps.py", "digitising"):
+        if not visible:
+            continue
+        if "%d" in layer:
+            layer = layer.replace("%s", short).replace("%d", "{:,}".format(counts[layer.split(" ")[0]]))
+        keys.setdefault(grp, []).append((layer, [(tuple(a[0]), "line" if how == "line_style" else "outline", a[1])]))
+    return [dict(title=re.sub(r" \(KB [^)]*\)", "", g), cols=1, items=items) for g, items in keys.items()]
 
 
 _SHARE = _figure_constant("make_thermal_change_layout.py", "SHARE")          # (bound, label, rgb)
@@ -289,7 +434,7 @@ SCORING = {   # the classification part's vocabulary, drawn (KB §69.162; as a d
 FIGURES = [
     dict(group="The question", special="question"),
     dict(title="Athabasca Valles: lava or water?",
-         images=[("layout", "15_athabasca_type_area")], side_h=330,
+         images=[("layout", "15_athabasca_type_area")], side_h=330, **_ATHABASCA,
          # the two readings and this project's question as a timeline, the type area as a tile; the crater density
          # and the Viking correlation were bullets here until KB §69.194, and are slide 33's evidence
          timeline=[("2002", "Burr et al.", "a water-carved outflow channel"),
@@ -323,7 +468,9 @@ FIGURES = [
     dict(special="correlation"),
     dict(title="Where: the ±60° extent and the two type areas",
          images=[("layout", "10_global60_locator")],
-         # number tiles, bullets until KB §69.194; the legend names the orange
+         # number tiles, bullets until KB §69.194; the legend names the orange, as slide text from
+         # make_reference_maps.py (the legend picture until KB §69.211)
+         key=_locator_key(), key_w=250,
          tiles=[("86.6%", "of the surface: ±60° latitude, the THEMIS night mosaic's coverage"),
                 ("2 type areas", "boxed: Ius Chasma, canyon and tributaries; Athabasca Valles, flood lava")],
          points=[],
@@ -402,6 +549,7 @@ FIGURES = [
     dict(section=("Landforms", "Craters, channels, lava flows"),
          title="Basins ≥ 20 km: the large craters",
          images=[("layout", "07_global60_basins")], map_h=230,
+         key=_basin_key(), key_w=220,         # the legend as slide text from make_candidate_maps.py (KB §69.211)
          # number tiles, bullets until KB §69.192
          tiles=[("5,144", "closed basins ≥ 20 km from fill depth, computed in 48 s at 1.6 km"),
                 ("68% of 117", "IAU craters ≥ 100 km recovered (diameter error +2.2%); a breached one, Oudemans, "
@@ -415,7 +563,7 @@ FIGURES = [
                      panels=["A  Precision: candidates catalogued", "B  Recall: catalogue found"],
                      series=[("closed depressions", "blue", "dot"),
                              ("chance: the same set shifted 3 diameters east", "muted", "dot", "dash")],
-                     point_labels=[0], ylim=(0, 100), yticks=[0, 25, 50, 75, 100], ylabel="%",
+                     point_labels=[0], ylim=(0, 112), yticks=[0, 25, 50, 75, 100], ylabel="%",
                      xlabel="minimum diameter (km)"),
                 dict(kind="lines", data="sfd", box=(0, 196, 520, 198), marker=5.5, xlog=True, ylog=True, sharey=True,
                      panels=["C  Mars ±60°", "D  Ius Chasma", "E  Athabasca Valles"],
@@ -647,7 +795,7 @@ FIGURES = [
          source="§69.53, §69.55, §69.77, §69.81"),
     dict(section=("The answer", "Lava or water at Athabasca Valles? The verdicts, the limits, what next"),
          title="Back to Athabasca Valles: what told the lava apart",
-         images=[("layout", "15_athabasca_type_area")], side_h=320, special="evidence",
+         images=[("layout", "15_athabasca_type_area")], side_h=320, special="evidence", **_ATHABASCA,
          # each line of evidence as a row: its verdict chip and the numbers behind it as bars, the first bar the one
          # that decides; mark: a reference line (bullets until 12-01, KB §69.186)
          rows=[dict(kind="no", name="Thermal pair", what="r with calibrated inertia, here",
@@ -713,7 +861,12 @@ ORIGINAL_SLIDES = [   # the original products shown, after the overview table; f
          points=[],
          source="§18, §28.1, §28.2, §54, §69.150"),
     dict(title="The training labels: a ready test set for landform classifiers",
-         images=[("file", r"final_img\20_labels_v3.png")], side_h=330, tile_cols=1,
+         images=[("file", r"final_img\20_labels_v3.png")], side_h=320, tile_cols=1,   # 330 until §69.211
+         # the frames cut free of their 9 pt titles, the titles as captions (A's areas are in the record, its counts
+         # the tiles'), the legend as slide text beside them (KB §69.211)
+         frames=[((12, 48, 1396, 512), "A  ±60°: the training and held-out labels"),
+                 ((12, 644, 1396, 1108), "B  Tharsis, 135–75°W, 10°S–10°N: edifice and apron labels")],
+         grid_cols=1, grid_side=124, key=_labels_key(),
          # number tiles, bullets until KB §69.192
          tiles=[("512 · 971 · 11,921", "polygons drawn, reviewed, placed by rule"),
                 ("10,269 · 1,652", "training and held out, by whole 15° blocks"),
@@ -786,6 +939,10 @@ ORIGINAL_SLIDES = [   # the original products shown, after the overview table; f
 FINDING_SLIDES = [   # findings shown with their picture, after the findings cards
     dict(title="A finding: night IR ranks calibrated inertia within 10 km",
          images=[("file", LAYOUTS + "24_themis_inertia.png")], crop=[(60, 240, 1575, 612)],
+         # the two frames cut free of their 9 pt titles (boxes inside the crop), the titles as captions; the tiles
+         # give the correlations B's title quoted (KB §69.211)
+         frames=[((6, 26, 736, 369), "A  Ius Chasma: night infrared (DN, stretched)"),
+                 ((779, 26, 1509, 369), "B  Ius Chasma: THEMIS thermal inertia")],
          # number tiles, bullets until KB §69.191
          tiles=[("+0.603 · +0.509", "ρ inside 10 km tiles, Ius and Athabasca, against the USGS inertia mosaic "
                  "(Fergason et al. 2006)"),
@@ -797,6 +954,14 @@ FINDING_SLIDES = [   # findings shown with their picture, after the findings car
          source="§69.144, §69.150"),
     dict(title="A finding: terrain decides most of the landform map",
          images=[("file", LAYOUTS + "22_bandset_change.png")], crop=[(60, 190, 950, 1200)],
+         # the three frames cut free of their 7 pt titles (boxes inside the crop), named as the rows beside them,
+         # whose bars give the titles' numbers (KB §69.211)
+         frames=[((6, 34, 886, 329), "A  No thermal bands"), ((6, 371, 886, 669), "B  No visible bands"),
+                 ((6, 709, 886, 1004), "C  Slope and relief alone")], grid_cols=1,
+         # the maps' colour scale, which the crop leaves out, as a key from make_bandset_change_layout.py's key()
+         # call and the SHARE it takes from make_thermal_change_layout.py (slide 25's scale; KB §69.212)
+         after_keys=[dict(title=[a[2] for a, _ in _figure_calls("make_bandset_change_layout.py", "key")][0], cols=3,
+                          items=[(label.replace(" %", "%"), [(rgb, "fill")]) for _, label, rgb in _SHARE])],
          # the share of the map that changes beside the held-out score, drawn (bullets until KB §69.187)
          compare=dict(head="The four-class SVM retrained without each band set, 400 m",
                       rows=["No thermal bands", "No visible bands", "Slope and relief alone"],
@@ -835,18 +1000,34 @@ APPENDIX = [   # backup slides after the bibliography: the slides cut from the t
     {'title': "The landform classes against the geologic map's lava units", 'chart': dict(kind='heat', data='t8', w=560, scale='enrich', fmt='×%.2f', label_w=150, area_w=56, gap=0, key_label='share in the group ÷ share overall', rows=['Volcanic (v)', 'Volcanic edifice (ve)', 'Volcanic field (vf)', 'Highland (h)', 'Highland massif (hm)', 'Highland undivided (hu)', 'Impact (i)', 'Apron (a)', 'Transition (t)', 'Transition undivided (tu)', 'Lowland (l)', 'Polar (p)'], cols=['Crater', 'steep/windy hills', 'lava tube', 'Normal Ground'], corner='geologic unit group'), 'tile_cols': 1, 'tiles': [('×3.30 · ×4.29', "'lava tube' on volcanic edifice and apron units: it marks volcano flanks"), ('×0.84', "'lava tube' on the volcanic plains, 76% of which come out Normal Ground: lava flows come from the geologic map")], 'points': [], 'source': '§43.2, §43.3, §57.1'},
     dict(title="Athabasca Valles: the review layers in detail",
          images=[("file", LAYOUTS + "09_athabasca_digitising.png")], crop=[(64, 202, 1093, 1061)],
-         points=["Orange: 86 lava-flow margins (1,476 km) traced on CTX, where the geologic map gives contacts at 1:20 M",
-                 "Graded as drawn: 12 certain, 47 probable, 27 inferred; a blind second reading kept 56 of 85",
-                 "Yellow: crater rims and blue: channels, accepted in review; cyan and magenta: candidates "
-                 "(409 rock-floored channels, 1,709 depressions)"],
+         # its legend as two keys from make_candidate_maps.py (three bullets naming the colours until KB §69.212;
+         # their margins, grades and blind reading are slide 43's tiles); the candidates' counts are §42.1's
+         side_keys=_digitising_keys({"Channels:": 409, "Closed": 1709}),
+         points=[],
+         say=["Orange: 86 lava-flow margins (1,476 km) traced on CTX, where the geologic map gives contacts at 1:20 M",
+              "Graded as drawn: 12 certain, 47 probable, 27 inferred; a blind second reading kept 56 of 85",
+              "Yellow: crater rims and blue: channels, accepted in review; cyan and magenta: candidates "
+              "(409 rock-floored channels, 1,709 depressions)"],
          source="§42.3, §69.52, §69.105, §69.152"),
     {'title': "Do the composite's classes repeat? (H3)", 'hyp': 'H3', 'chart': dict(data='t6', h=262, label_w=150, fmt='%.2f', panels=['A  Stability: west- against east-trained maps, ARI', 'B  Coherence: neighbouring pixels in one class'], rows=['Viking RGB', 'day IR', 'night IR', '4-band composite', '5-band composite'], series=[('single input', 'blue', 'dot'), ('composite', 'orange', 'dot')], axis=(0, 1, 0.2, '0 to 1')), 'tiles': [('0.40 · 0.61–0.89', 'adjusted Rand index, west against east half of Ius Chasma: the 4-band composite, then the single inputs'), ('0.85', "the composite's coherence, the highest of all: stable is not the same as meaningful")], 'points': [], 'source': '§47.3'},
     {'title': 'Where each held-out class lands, by smoothing window', 'chart': [dict(kind='heat', data='held_out', part=0, box=(0, 0, 452, 290), fmt='%.0f%%', percent=True, diag=True, label_w=150, head_h=34, panels=['A  Where each held-out class lands'], rows=['Crater', 'steep/windy hills', 'lava tube', 'Normal Ground'], cols=['Crater', 'steep/windy hills', 'lava tube', 'Normal Ground'], row_note='%.0f%% of the held-out area', col_note="user's %.0f%%", col_flag=0.1, corner=['rows: hand-drawn class', 'columns: map class']), dict(kind='lines', data='held_out', part=1, box=(482, 0, 366, 290), panels=['B  Held-out accuracy by majority window, %'], series=[('200 m map', 'blue', 'dot'), ('400 m map', 'orange', 'dot')], xlim=(0.3, 11.9), ylim=(57, 77), yticks=[60, 65, 70, 75], tick_w=30, refs=['one class everywhere'], ref_plain=True, ref_value=True, mark_label='published: 200 m, 11 × 11, %.1f%%', mark_at=(-12, 22), xlabel='majority filter window, cells')], 'tiles': [('~2 km', 'the smoothing window, set by feature size, not by score: the labelled polygons are large, so smoothing raises every score'), ('200 m', 'halving the cell bought no held-out accuracy')], 'points': [], 'source': '§32.2, §55.3, §57'},
     {'title': 'What beats the SVM: position, not height', 'chart': dict(kind='lines', data='baselines', w=540, cols=1, panels=['Four classes (183 held-out polygons)', 'Seven classes (237 held-out polygons)'], series=[('SVM, accuracy', 'blue', 'dot'), ('SVM, balanced accuracy', 'orange', 'dot')], refs=['U-Net', 'nearest training polygon', 'elevation and latitude only', 'one class everywhere'], ref_w=200, ylim=(20, 100), yticks=[20, 40, 60, 80, 100], ylabel='held-out score, %', ylabel_key=True, xlabel='mode filter width (reference lines: accuracy)'), 'tiles': [('83.2% · 82.1%', 'the nearest training polygon, and the SVM after a 51 km majority filter: four classes'), ('62.5%', 'elevation and latitude alone, 3.9 points over one class everywhere'), ('31.8 · 42.5 · 45.6', 'seven classes: elevation and latitude, the SVM, the nearest polygon; filtering leaves the SVM flat')], 'points': [], 'source': '§69.35, §69.50', 'tile_cols': 1},
-    {'title': 'The RetinaNet box detector', 'images': [('layout', '16_x5_detections')], 'tiles': [('71.1%', 'boxes right if every box said Crater, against its 87.6%; hills and lava tube never named'), ('4.5%', 'Normal Ground recall after retraining unfrozen for 30 epochs')], 'points': [], 'source': '§66.1, §66.2, §66.5', 'map_left': True},
+    {'title': 'The RetinaNet box detector', 'images': [('layout', '16_x5_detections')], 'tiles': [('71.1%', 'boxes right if every box said Crater, against its 87.6%; hills and lava tube never named'), ('4.5%', 'Normal Ground recall after retraining unfrozen for 30 epochs')], 'points': [], 'source': '§66.1, §66.2, §66.5', 'map_left': True,
+     # the frames cut free of their titles and scale bar, the legend as slide text (KB §69.211)
+     'frames': [((12, 48, 1486, 542), 'A  Where it ran: the 14 held-out 15° blocks'),
+                ((12, 622, 796, 1236), 'B  The block with the most held-out polygons (57), 75–90°E, 30–15°S')],
+     'scale': dict(px=(850, 1057), km=_figure_scalebar('make_dl_map.py')), 'key': _box_key()},
     {'title': 'The four-class SVM and U-Net under one scorer', 'chart': dict(data='four', w=510, label_w=130, bars=True, base=0, label_step=50, panels=["A  Producer's: held-out area found", "B  User's: map class right"], rows=['Crater', 'steep/windy hills', 'lava tube', 'Normal Ground'], series=[('SVM, four classes, 200 m', 'orange', 'square'), ('U-Net, two passes', 'blue', 'square')], axis=(0, 100, 25, '%')), 'tile_cols': 1, 'tiles': [('57 / 46%', "the SVM separating craters from their surroundings, against the U-Net's 91 / 83%"), ('68% · 55%', 'of the U-Net and SVM maps reproduced by elevation alone: the SVM is the landform map')], 'points': [], 'source': '§57, §66.7, §66.8, §66.9'},
-    {'title': 'The seven-class SVM on the reviewed labels (v2)', 'images': [('layout', '04b_global60_landforms_v2')], 'tiles': [('734 · 237', 'of 971 reviewed labels, trained on and held out'), ('42.5% · 35.7%', 'held out (κ 0.31), against the four-class map on the same polygons'), ('×4.15 · ×5.69', 'edifice on edifice units, apron on apron units; fluvial channel over-predicted')], 'points': [], 'source': '§69.8, §69.24, §69.26'},
-    {'title': 'The seven-class U-Net on the reviewed labels (v2)', 'images': [('layout', '17b_unet_v2_provinces')], 'tiles': [('69.0%', "held out, κ 0.606; the SVM 42.5%, the four-class U-Net 44.1%"), ('56.9% · 41.9%', "balanced, U-Net and SVM: resolved here, not on v3's 1,652"), ('0.487 · 0.798 · 0.702', "user's accuracy, edifice, apron, fluvial channel: each above its share"), ('40.0%', 'of ±60° drawn as edifice; on the four original classes 61.9% against 98.9%')], 'points': [], 'source': '§69.25, §69.44, §69.57', 'map_left': True, 'legend_xy': (342, 310, 150)},
+    {'title': 'The seven-class SVM on the reviewed labels (v2)', 'images': [('layout', '04b_global60_landforms_v2')], 'tiles': [('734 · 237', 'of 971 reviewed labels, trained on and held out'), ('42.5% · 35.7%', 'held out (κ 0.31), against the four-class map on the same polygons'), ('×4.15 · ×5.69', 'edifice on edifice units, apron on apron units; fluvial channel over-predicted')], 'points': [], 'source': '§69.8, §69.24, §69.26',
+     'key': _landform_key('make_v2_sheets.py', 'SVM, seven classes', 7, 'The SVM map, seven classes, second label set (filled), and the held-out labels (outlined)', True, exact=True), 'key_w': 330, 'map_h': 262},
+    {'title': 'The seven-class U-Net on the reviewed labels (v2)', 'images': [('layout', '17b_unet_v2_provinces')], 'tiles': [('69.0%', "held out, κ 0.606; the SVM 42.5%, the four-class U-Net 44.1%"), ('56.9% · 41.9%', "balanced, U-Net and SVM: resolved here, not on v3's 1,652"), ('0.487 · 0.798 · 0.702', "user's accuracy, edifice, apron, fluvial channel: each above its share"), ('40.0%', 'of ±60° drawn as edifice; on the four original classes 61.9% against 98.9%')], 'points': [], 'source': '§69.25, §69.44, §69.57', 'map_left': True, 'legend_xy': (342, 310, 180),
+     # as slide 28 (KB §69.211; the polygon count left to the record, §69.210)
+     'frames': [((12, 47, 1486, 541), 'A  ±60°: edifice 40%, Normal Ground 20%, apron 15%, Crater 14%, fluvial 8%, '
+                 'lava tube 1.9%, hills 0.5%'),
+                ((12, 621, 796, 1235), 'B  A held-out block with 3 classes, 270–285°E, 15–30°N')],
+     'scale': dict(px=(1610, 1790), km=_figure_scalebar('make_v2_sheets.py')),
+     'key': _landform_key('make_v2_sheets.py', 'Landforms — U-Net, seven', 7,
+                          'The U-Net map, seven classes, 200 m', False)},
     {'title': 'Seven classes lead, at a measured cost', 'chart': dict(data='seven_v2', w=510, label_w=130, bars=True, base=0, label_step=50, panels=["A  Producer's: held-out area found", "B  User's: map class right"], rows=['Crater', 'steep/windy hills', 'lava tube', 'Normal Ground', 'volcanic edifice', 'apron', 'fluvial channel'], series=[('SVM, seven classes (v2)', 'orange', 'square'), ('U-Net, seven classes, two passes', 'blue', 'square')], axis=(0, 100, 25, '%')), 'tile_cols': 1, 'tiles': [('66.0% · 79.9%', 'the SVM on classes 1–4, seven classes against four: a rule set first would keep the four'), ('−25.7', "points of Crater's producer's accuracy; shown anyway, for the new classes"), ('41.9% · 42.0%', "the SVM's balanced accuracy, seven against four (U-Net 56.9%, 56.7%): no gain in balance")], 'points': [], 'source': '§68.4, §69.24–69.26, §69.34'},
     {'title': 'What lifted the U-Net: the retrainings set out first', 'chart': dict(data='extra_runs', w=580, label_w=175, label_size=11.5, label_step=20, panels=['A  Accuracy', 'B  Balanced accuracy'], rows=['Neither: second label set', 'Cut pieces only', 'Added polygons only', 'Both: third label set', 'Both, without the thermal bands', 'Both, trained a second time', 'With Normal Ground squares on the extra edifice', "The same squares, learning rate fixed at the control's"], series=[('237 v2 polygons', 'blue', 'dot'), ('1,652 v3 polygons', 'orange', 'dot')], axis=(30, 100, 10, 'dot: score; line: 95% interval'), note='U-Net window maps, one training each; intervals resample the 14 blocks; the first row is the published second-label-set map'), 'tile_cols': 1, 'tiles': [('84.7%', 'balanced, both changes; 78.1% and 77.6% alone, 56.9% neither'), ('89.3%', 'added polygons alone, by accuracy; hills −37.4, lava tube −38.6'), ('86.8%', 'trained again: score within a point, edifice 8.7% against 16.3%'), ('88.5%', 'squares on the extra edifice: edifice 6.7% against 15.4%; Crater halved')], 'points': [], 'source': '§69.86, §69.88, §69.91, §69.93, §69.106, §69.125, §69.126'},
 ]
