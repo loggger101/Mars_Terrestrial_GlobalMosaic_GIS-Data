@@ -1,6 +1,6 @@
 # Mars Global Mosaic: the talk, slide by slide
 
-Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sensing, Fall 2026. Written by `build/build_final_deck.py` from `build/final.py` each time the deck is built; edit `final.py`, not this file. About 2991 words, 21 minutes spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are not included.
+Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sensing, Fall 2026. Written by `build/build_final_deck.py` from `build/final.py` each time the deck is built; edit `final.py`, not this file. About 3080 words, 22 minutes spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are not included.
 
 | Part | Slides | Minutes spoken |
 |---|---|---|
@@ -9,8 +9,8 @@ Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sen
 | The thermal pair | 11–14 | 1.3 |
 | Landforms | 15–20 | 2.5 |
 | Classification | 21–31 | 4.6 |
-| The answer | 32–36 | 2.0 |
-| What the project leaves | 37–50 | 6.5 |
+| The answer | 32–37 | 2.6 |
+| What the project leaves | 38–51 | 6.5 |
 
 ## Opening
 
@@ -158,62 +158,66 @@ Back at Athabasca Valles. The thermal pair did not tell the lava apart: the inde
 
 **34. The hypotheses and tests: the verdicts**
 
-The verdicts at a glance, each with the number behind it. H1, H2 and H3 are not supported; H4 is supported, largely through topography. Thermal improves the classification a little, in overall accuracy only. The THEMIS pair tracks calibrated inertia weakly and locally. Image gradients mark unit contacts faintly.
+The verdicts at a glance, each with the number behind it. H1, H2 and H3 are not supported; H4 is supported, largely through topography. Thermal improves the classification a little, in overall accuracy only. The THEMIS pair tracks calibrated inertia weakly and locally.
 
-**35. Limits**
+**35. The prospectus's six questions, answered**
+
+The prospectus also asked six narrower questions. Five were settled on the way. Projecting the DEM first matters: on its degree grid, slope came out in percent rise. Composite Bands completes once the frames agree and the extent is bounded. The mosaics' stretch region by region limits them more than their 8-bit depth. The night mosaic is needed: it is the band least like any other. And the DEM supports no tributary order count, because the order follows the threshold chosen. The last, image gradients at unit contacts, shows the composite a little ahead, faintly.
+
+**36. Limits**
 
 Six limits, each stated in the paper. The two that matter most: the thermal mosaics are uncalibrated, and the scores are optimistic, since the held-out blocks were used three times and polygons sit where a class is clear.
 
-**36. Conclusions**
+**37. Conclusions**
 
 Back to the question: can the mosaic tell the three landforms apart? Impact craters, yes, and from topography: the DEM finds them above about 5 km. Fluvial channels, no: routed paths are the DEM's drainage, and gradient does not tell a channel's origin. Lava flows, no: the infrared shows no margins Viking misses, so the flows come from the geologic map. And the thermal infrared helps a little, 1.4 to 2.0 points of overall accuracy and nothing by balanced accuracy, though it changes 14.9% of the map. So, for these mosaics, the answer is no; calibrated thermal data is the next test.
 
 ## What the project leaves
 
-**37. What the project leaves**
+**38. What the project leaves**
 
 Part six, and a main reason the project was done: what it leaves behind that exists nowhere else, and what each piece is good for.
 
-**38. Original work: five products, and who each is for**
+**39. Original work: five products, and who each is for**
 
 What the project leaves that is not available anywhere else, and who each piece is for. The co-registered stack saves anyone working over ±60° the co-registration, which failed four times here on the global extent. The labels are a ready training and test set for landform classifiers, split by whole blocks. The scored candidates are a measured baseline for DEM-only detection. The Athabasca margins are a start on mapping the flood lava finely, though no analyst has checked them. And the models and scripts rebuild everything, a template for a course. Each tile states its limit. The source mosaics and standard derivatives such as slope are not original and are not claimed.
 
-**39. The co-registered stack: the traps solved once**
+**40. The co-registered stack: the traps solved once**
 
 The first original product, and the one that took longest. The four mosaics come in three coordinate frames; read at face value they put a window half a planet away. Here they sit on one grid, the thermal pair untouched, the DEM on its native cell. On the way, the DEM's last column at 180° turned out to be bad and was patched, and everything along it redone. Anyone working over ±60° can start from the stack instead of solving these again. Shown are two of its seven bands, slope and local relief.
 
-**40. The training labels: a ready test set for landform classifiers**
+**41. The training labels: a ready test set for landform classifiers**
 
 The labels are the most reusable product. They grew in three sets: 512 polygons drawn by hand, 971 after review with seven classes, and 11,921 placed by written rules. They come with the block split, so anyone can train a landform classifier on the global mosaics and test it fairly, on blocks it never saw. The limit: the third set is made by rule from the second, and the classes describe terrain.
 
-**41. Benchmarks for DEM-only crater and channel detection**
+**42. Benchmarks for DEM-only crater and channel detection**
 
 Two benchmarks. On the left, the detector's closed depressions against the Robbins catalogue: below about 5 km the patterns do not match, above it the detector finds about half the craters, at 63.2% precision. On the right, the routed drainage against the mapped valleys: almost no overlap, except in the southern highlands. Every candidate is released, so a new method can be scored on exactly the same terms.
 
-**42. The review layers: what was accepted at Ius and Athabasca**
+**43. The review layers: what was accepted at Ius and Athabasca**
 
 The automated candidates at the two type areas were reviewed one by one: 3,791 of 9,287, each accepted or rejected. Precision is about half for the best channel sets and one in ten for depressions. What was accepted became GIS layers: 202 channels, 381 crater rims, and at Athabasca 86 lava margins traced on CTX, graded by confidence. The geologic map draws that lava at 1:20 million, so the margins are the start of a finer lava map. They were traced and re-read by an automated process; no analyst has checked them, and that check is the first next step.
 
-**43. Where to trust the lead maps: block scores, and where they agree**
+**44. Where to trust the lead maps: block scores, and where they agree**
 
 A map is only as useful as knowing where it is right. At the top, each held-out block coloured by the U-Net's accuracy inside it: it holds across most, its weakest a northern block at 60–75°E and the Tharsis block; the SVM is reliable in only three. Below, where the two lead maps agree, 47.5% of the planet, mostly the plains. Trust the green blocks, and a boundary where both maps agree, since there it does not depend on the method.
 
-**44. A finding: night IR ranks calibrated inertia within 10 km**
+**45. A finding: night IR ranks calibrated inertia within 10 km**
 
 One finding has a positive side. Next to the USGS calibrated inertia mosaic, the night band ranks inertia well inside small tiles, about 10 km, at both type areas. Across a whole window it does less well, and the picture suggests why: the calibrated mosaic is built from strips offset from each other, and the night mosaic is stretched by region. That is an inference from the picture, not a measurement. So the night mosaic is usable as a local material contrast, not a regional one.
 
-**45. A finding: terrain decides most of the landform map**
+**46. A finding: terrain decides most of the landform map**
 
 The second finding with a picture. Retrain the same classifier without each band set and map where its classes change. Without the thermal bands 17.1% of the planet changes; with slope and relief alone 28.9%, so terrain gives the map 71.1% of its classes. Yet the held-out scores barely move. The lesson for anyone testing a band's value: a held-out score is not enough, map the change.
 
-**46. Get it, read it, check it**
+**47. Get it, read it, check it**
 
 How to get it and how to check it. The QR code opens the repository; the rasters are in the GitHub releases, and restore.py downloads, rejoins and checks them. Any GIS reads the files. The one trap is the coordinate frame: central meridian 180°. Data are CC BY, scripts MIT. Along the bottom, the record: nothing was made by hand; 274 scripts make every raster, map and chart, the paper and this deck. Every result sits in a numbered section of the knowledge base, every test's prediction was written before it ran, a script checks every number in the paper and the deck against the record, and the releases carry checksums. Anyone can check any number in this talk.
 
-**47. What next**
+**48. What next**
 
 Five next steps, each under the limit it answers, the first two cheapest: continue the review, and have an analyst check the traced margins and map rilles more finely. Then correct the seven-class maps, relabel the probability sample, and bring in calibrated thermal inertia. Every map, script and model is public in the release.
 
-**50. Questions**
+**51. Questions**
 
 Questions. The data, maps, models and scripts are in the GitHub releases; the link and its QR code are on the slide 'Get it, read it, check it', the sources on the two slides before this one.
