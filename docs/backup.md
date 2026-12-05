@@ -43,7 +43,7 @@ described in [rasters.md](rasters.md), each vector layer in [the layer catalogue
 | Asset | What |
 |---|---|
 | `mars_global_mosaic.pdf` | the final paper, 51 pages (the tree holds the same file in `Deliverables/Final/paper/`) |
-| `Mars_Global_Mosaic_Final_Presentation.pptx`, `.pdf` | the final presentation, 66 slides, and its PDF (the same files as in `Deliverables/Final/`; replaced on 2 December by the redesigned deck, no result changed, KB §69.199) |
+| `Mars_Global_Mosaic_Final_Presentation.pptx`, `.pdf` | the final presentation, 67 slides, and its PDF (the same files as in `Deliverables/Final/`; replaced on 2 December by the redesigned deck, KB §69.199, and on 5 December by the deck of the passes of 4 and 5 December, KB §69.220; no result changed) |
 | `thermal-change-rasters.zip` | the five rasters behind layouts 21 and 22, made 17 November (KB §69.148, §69.149): `global60_thermal_change_0p5deg.tif`, `global60_thermal_change_window.tif` and `global60_bandset_change_<set>_0p5deg.tif` for `nothermal`, `novisible` and `terrain`, each with its `.aux.xml`; bare file names, unzipped into `Mars Project/Global60/` |
 | `SHA256SUMS.txt` | checksums |
 

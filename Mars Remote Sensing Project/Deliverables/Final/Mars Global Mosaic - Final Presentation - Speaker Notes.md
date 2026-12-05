@@ -1,16 +1,16 @@
 # Mars Global Mosaic: the talk, slide by slide
 
-Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sensing, Fall 2026. Written by `build/build_final_deck.py` from `build/final.py` each time the deck is built; edit `final.py`, not this file. About 3080 words, 22 minutes spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are not included.
+Speaker notes for the final presentation of 8 December 2026, OCN 4704 Remote Sensing, Fall 2026. Written by `build/build_final_deck.py` from `build/final.py` each time the deck is built; edit `final.py`, not this file. About 3097 words, 22 minutes spoken at 140 words a minute, plus time on the figures. The backup slides after the bibliography are not included.
 
 | Part | Slides | Minutes spoken |
 |---|---|---|
 | Opening | 1–4 | 1.9 |
 | Building the mosaic | 5–10 | 2.5 |
-| The thermal pair | 11–14 | 1.3 |
+| The thermal pair | 11–14 | 1.4 |
 | Landforms | 15–20 | 2.5 |
-| Classification | 21–31 | 4.6 |
+| Classification | 21–31 | 4.7 |
 | The answer | 32–37 | 2.6 |
-| What the project leaves | 38–51 | 6.5 |
+| What the project leaves | 38–51 | 6.6 |
 
 ## Opening
 
@@ -68,7 +68,7 @@ The first warning sign. Viking red separates dusty from rocky provinces by 47.67
 
 **13. Checked against calibrated thermal inertia (TES)**
 
-Against calibrated TES thermal inertia, Viking colour carries the planet-wide signal (r −0.36 nightside). Night IR has the physical sign only inside 15° blocks, and weakly (|r| ≈ 0.1). Smaller blocks do not help: the signal peaks at r ≈ 0.12 in 2–5° blocks, below the 0.15–0.2 predicted. This is test T3 in the verdicts table.
+Against calibrated TES thermal inertia, Viking colour carries the planet-wide signal (r −0.36 nightside). Night IR has the physical sign only inside 15° blocks, and weakly (|r| ≈ 0.1). Smaller blocks do not help: the signal peaks at r ≈ 0.12 in 2–5° blocks, below the 0.15–0.2 predicted. This is test T3; the chip at top right is its verdict on the board.
 
 **14. On calibrated material labels the thermal pair adds about a point**
 
@@ -112,7 +112,7 @@ How to read every score in this part. On the left, the split: labels are held ou
 
 **23. The four-class landform map at ±60°**
 
-The first landform map: an SVM on 512 hand-drawn polygons in four classes, split by whole 15° blocks. Balanced accuracy is 66.7% held out, 73.8% overall. A plain baseline beats it overall: give each pixel its nearest training polygon's class and the score is 83.2%. Normal Ground and Crater are reliable; lava tube is not.
+The first landform map: an SVM on 512 hand-drawn polygons in four classes, split by whole 15° blocks. Held out, its balanced accuracy is 66.7% and its overall accuracy 73.8%. A plain baseline beats it overall: give each pixel its nearest training polygon's class and the score is 83.2%. Normal Ground and Crater are reliable; lava tube is not.
 
 **24. Does thermal infrared improve the classification? (T1)**
 
@@ -180,7 +180,7 @@ Part six, and a main reason the project was done: what it leaves behind that exi
 
 **39. Original work: five products, and who each is for**
 
-What the project leaves that is not available anywhere else, and who each piece is for. The co-registered stack saves anyone working over ±60° the co-registration, which failed four times here on the global extent. The labels are a ready training and test set for landform classifiers, split by whole blocks. The scored candidates are a measured baseline for DEM-only detection. The Athabasca margins are a start on mapping the flood lava finely, though no analyst has checked them. And the models and scripts rebuild everything, a template for a course. Each tile states its limit. The source mosaics and standard derivatives such as slope are not original and are not claimed.
+What the project leaves that is not available anywhere else, and who each piece is for. The co-registered stack saves anyone working over ±60° the co-registration, which failed four times here on the global extent. The labels are a ready training and test set for landform classifiers, split by whole blocks. The scored candidates are a measured baseline for DEM-only detection. The Athabasca margins are a start on mapping the flood lava finely, though no analyst has checked them. And the models and scripts rebuild everything, a template for a course. Each tile names who it serves and where it is released. The source mosaics and standard derivatives such as slope are not original and are not claimed.
 
 **40. The co-registered stack: the traps solved once**
 

@@ -183,6 +183,11 @@ def _review_key():
             alone += [(name, [sw]) for name, sw in sws]
     rob = [a[2] for a, _ in _figure_calls("make_validation_sheet.py", "add")
            if len(a) > 2 and isinstance(a[2], str) and a[2].startswith("Robbins")]
+    # the review's four outcomes on the key's first row, then what was drawn by hand and the references (KB §69.214;
+    # in the script's order the lava margins sat under "accepted")
+    outcomes = ("accepted", "rejected", "unsure", "not reviewed")
+    items.sort(key=lambda it: outcomes.index(it[0]) if it[0] in outcomes else len(outcomes))
+    assert [it[0] for it in items[:4]] == list(outcomes), [it[0] for it in items]
     return dict(title="Each review state: the channel as a line, the crater rim or depression as a box", cols=4,
                 items=items + alone + [(rob[0], [(_figure_env("make_validation_sheet.py")["COL"]["robbins"], "dot")])])
 
@@ -450,7 +455,9 @@ FIGURES = [
          # each box (name, lines); the results' numbers left it, as later slides show them
          special="pipeline",
          pipeline=dict(
-             sources=("4 mosaics", ["Viking MDIM 2.1 colour", "THEMIS day IR", "THEMIS night IR", "HRSC/MOLA DEM",
+             # each mosaic with its layer key: a chip in the colour slide 7's card wears (KB §69.216)
+             sources=("4 mosaics", [("Viking MDIM 2.1 colour", "vis"), ("THEMIS day IR", "day"),
+                                    ("THEMIS night IR", "night"), ("HRSC/MOLA DEM", "dem"),
                                     "in 3 coordinate frames"]),
              grid=("One grid", ["grid60.py, taken from the THEMIS night mosaic", "100 m and 200 m cells"]),
              rows=[dict(product=("7-band stack", ["Viking RGB, day and night IR, slope and relief"]),
@@ -477,6 +484,11 @@ FIGURES = [
          source="§14.3, §16, §44"),
     dict(title="The mosaic at ±60°",
          images=[("layout", "08_global60_mosaic")],
+         # the four frames cut free of their 9 pt titles, the titles as 12 pt captions read from make_mosaic_layout.py
+         # (KB §69.213)
+         frames=list(zip([(12, 55, 976, 379), (1036, 55, 2000, 379), (12, 482, 976, 806), (1036, 482, 2000, 806)],
+                         [{a[4]: a[2] for a, _ in _figure_calls("make_mosaic_layout.py", "text") if len(a) > 4}[h]
+                          for h in ("hA", "hB", "hC", "hD")])), grid_cols=2,
          # number tiles, bullets until KB §69.194; the DEM's 10 µm is slide 39's
          tiles=[("180°", "how far off a window lands, read at face value: THEMIS centred on 180°, Viking on 0°"),
                 ("0", "resamplings of day and night IR: the one grid is taken from the night mosaic"),
@@ -596,7 +608,8 @@ FIGURES = [
          # the Fill map and its colour bar cut free of their small, dim labels; the labels set as slide text
          # (one crop with the labels until KB §69.195)
          crop=[(79, 804, 1417, 1270), (90, 1336, 1406, 1359), None], stack=480,
-         captions=["Ius Chasma, 271–286°E: the depth Fill added, black 0 m to pale 800 m and more", None,
+         # the colour bar's ends over its ends, a scale rather than words (KB §69.214)
+         captions=["Ius Chasma, 271–286°E: the depth Fill added", ("0 m", "800 m and more"),
                    "Mars ±60°: the routed drainage, orders 3 to 5"],
          # number tiles, bullets until KB §69.191
          tiles=[("2,077 m", "Fill raised the Ius canyon floor into a synthetic lake; 56.1% of the first network "
@@ -692,7 +705,9 @@ FIGURES = [
          points=[],
          source="§69.148, §69.149, §69.151"),
     dict(title="Deep learning: a box detector, then a U-Net that maps provinces",
-         images=[("layout", "17_x5c_unet_provinces")], map_left=True, points_h=190,
+         # the key beside frame B, as on slide 28, the tiles the column's full height (KB §69.215: under the tiles it
+         # left the column's foot empty)
+         images=[("layout", "17_x5c_unet_provinces")], map_left=True, legend_xy=(0, 0, 186),
          # the two frames cut free of their 9 pt titles, the titles 12 pt captions, B's scale bar drawn as shapes:
          # frames as (box, caption) in the __map export's pixels, the bar's ends there (a picture until KB §69.210)
          frames=[((12, 48, 1486, 542), "A  ±60°: Crater 55%, Normal Ground 39%, lava tube 4.7%, hills 1.0% of the "
@@ -700,7 +715,7 @@ FIGURES = [
                  ((12, 622, 796, 1236), "B  A held-out block with 3 classes, 270–285°E, 15–30°N")],
          scale=dict(px=(850, 1030), km=_figure_scalebar("make_unet_map.py")),
          key=_landform_key("make_unet_map.py", "Landforms — U-Net, two", 4, "The U-Net map, two passes, 200 m (filled), "
-                           "and the held-out labels (outlined, never trained on)", True),          # KB §69.209
+                           "and the held-out labels (outlined, never trained on)", True, cols=1),  # KB §69.209, §69.215
          # number tiles, bullets until KB §69.192
          tiles=[("41.9% · 87.6%", "RetinaNet: Crater polygons found, boxes right"),
                 ("98.9%", "the U-Net held out, κ 0.980"),
@@ -1013,7 +1028,9 @@ APPENDIX = [   # backup slides after the bibliography: the slides cut from the t
     {'title': 'Where each held-out class lands, by smoothing window', 'chart': [dict(kind='heat', data='held_out', part=0, box=(0, 0, 452, 290), fmt='%.0f%%', percent=True, diag=True, label_w=150, head_h=34, panels=['A  Where each held-out class lands'], rows=['Crater', 'steep/windy hills', 'lava tube', 'Normal Ground'], cols=['Crater', 'steep/windy hills', 'lava tube', 'Normal Ground'], row_note='%.0f%% of the held-out area', col_note="user's %.0f%%", col_flag=0.1, corner=['rows: hand-drawn class', 'columns: map class']), dict(kind='lines', data='held_out', part=1, box=(482, 0, 366, 290), panels=['B  Held-out accuracy by majority window, %'], series=[('200 m map', 'blue', 'dot'), ('400 m map', 'orange', 'dot')], xlim=(0.3, 11.9), ylim=(57, 77), yticks=[60, 65, 70, 75], tick_w=30, refs=['one class everywhere'], ref_plain=True, ref_value=True, mark_label='published: 200 m, 11 × 11, %.1f%%', mark_at=(-12, 22), xlabel='majority filter window, cells')], 'tiles': [('~2 km', 'the smoothing window, set by feature size, not by score: the labelled polygons are large, so smoothing raises every score'), ('200 m', 'halving the cell bought no held-out accuracy')], 'points': [], 'source': '§32.2, §55.3, §57'},
     {'title': 'What beats the SVM: position, not height', 'chart': dict(kind='lines', data='baselines', w=540, cols=1, panels=['Four classes (183 held-out polygons)', 'Seven classes (237 held-out polygons)'], series=[('SVM, accuracy', 'blue', 'dot'), ('SVM, balanced accuracy', 'orange', 'dot')], refs=['U-Net', 'nearest training polygon', 'elevation and latitude only', 'one class everywhere'], ref_w=200, ylim=(20, 100), yticks=[20, 40, 60, 80, 100], ylabel='held-out score, %', ylabel_key=True, xlabel='mode filter width (reference lines: accuracy)'), 'tiles': [('83.2% · 82.1%', 'the nearest training polygon, and the SVM after a 51 km majority filter: four classes'), ('62.5%', 'elevation and latitude alone, 3.9 points over one class everywhere'), ('31.8 · 42.5 · 45.6', 'seven classes: elevation and latitude, the SVM, the nearest polygon; filtering leaves the SVM flat')], 'points': [], 'source': '§69.35, §69.50', 'tile_cols': 1},
     {'title': 'The RetinaNet box detector', 'images': [('layout', '16_x5_detections')], 'tiles': [('71.1%', 'boxes right if every box said Crater, against its 87.6%; hills and lava tube never named'), ('4.5%', 'Normal Ground recall after retraining unfrozen for 30 epochs')], 'points': [], 'source': '§66.1, §66.2, §66.5', 'map_left': True,
-     # the frames cut free of their titles and scale bar, the legend as slide text (KB §69.211)
+     # the frames cut free of their titles and scale bar, the legend as slide text (KB §69.211), beside frame B as on
+     # slide 28, the tiles the column's full height (KB §69.215)
+     'legend_xy': (0, 0, 186), 'tile_cols': 1,
      'frames': [((12, 48, 1486, 542), 'A  Where it ran: the 14 held-out 15° blocks'),
                 ((12, 622, 796, 1236), 'B  The block with the most held-out polygons (57), 75–90°E, 30–15°S')],
      'scale': dict(px=(850, 1057), km=_figure_scalebar('make_dl_map.py')), 'key': _box_key()},
@@ -1141,8 +1158,8 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
     "Checked against calibrated thermal inertia (TES)":
         "Against calibrated TES thermal inertia, Viking colour carries the planet-wide signal (r −0.36 nightside). "
         "Night IR has the physical sign only inside 15° blocks, and weakly (|r| ≈ 0.1). Smaller blocks do not help: "
-        "the signal peaks at r ≈ 0.12 in 2–5° blocks, below the 0.15–0.2 predicted. This is test T3 in the verdicts "
-        "table.",
+        "the signal peaks at r ≈ 0.12 in 2–5° blocks, below the 0.15–0.2 predicted. This is test T3; the chip at "
+        "top right is its verdict on the board.",
     "On calibrated material labels the thermal pair adds about a point":
         "Scored directly on calibrated material labels, thermal adds about a point and passes its decision rule in 2 "
         "of 15 runs, while dropping Viking costs 8.5–26.1 points. Given map coordinates, thermal helps in none of 8 "
@@ -1186,7 +1203,7 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         "decision rule written before it was scored.",
     "The four-class landform map at ±60°":
         "The first landform map: an SVM on 512 hand-drawn polygons in four classes, split by whole 15° blocks. "
-        "Balanced accuracy is 66.7% held out, 73.8% overall. A plain baseline beats it overall: give each pixel its "
+        "Held out, its balanced accuracy is 66.7% and its overall accuracy 73.8%. A plain baseline beats it overall: give each pixel its "
         "nearest training polygon's class and the score is 83.2%. Normal Ground and Crater are reliable; lava tube "
         "is not.",
     "Does thermal infrared improve the classification? (T1)":
@@ -1240,7 +1257,7 @@ NOTES = {   # speaker notes, keyed by slide title ("Part: <name>" for a divider)
         " The labels are a ready training and test set for landform classifiers, split by whole blocks. The scored "
         "candidates are a measured baseline for DEM-only detection. The Athabasca margins are a start on mapping the "
         "flood lava finely, though no analyst has checked them. And the models and scripts rebuild everything, a "
-        "template for a course. Each tile states its limit. The source mosaics and standard derivatives such as slope"
+        "template for a course. Each tile names who it serves and where it is released. The source mosaics and standard derivatives such as slope"
         " are not original and are not claimed.",
     "Part: What the project leaves":
         "Part six, and a main reason the project was done: what it leaves behind that exists nowhere else, and what "
