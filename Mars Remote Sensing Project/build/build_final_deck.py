@@ -277,6 +277,77 @@ def below(s, f, y):
     bullets(s, f["points"], size=14, top=y, height=BOTTOM - y, space=4)
 
 
+CAP_LINE = 16 * PT                           # a 12 pt caption's line
+SCALE_H = 24 * PT                            # scale_bar()'s height: its labels over the bar
+
+
+def frame_stack(s, f, m):
+    """A tall layout's frames (A over B) cut from its __map export, each under its title as a 12 pt caption, all at
+    one scale, filling FIG_H (KB §69.210; the 9 pt titles were baked in). f["frames"]: (box in the export's pixels,
+    caption). Returns the column's width, the last frame's box (x, y, w, h) and the slide EMU per export pixel."""
+    boxes, caps = [b for b, _ in f["frames"]], [c for _, c in f["frames"]]
+    wide = max(b[2] - b[0] for b in boxes)
+    tall = float(sum(b[3] - b[1] for b in boxes))
+    gap = 10 * PT
+
+    def caps_h(k):
+        return sum(text_lines(c, wide * k, 12) * CAP_LINE + 2 * PT for c in caps)
+    k = FIG_H / tall
+    for _ in range(4):                       # the captions' lines depend on the width, the width on their room
+        k = (FIG_H - caps_h(k) - gap * (len(boxes) - 1)) / tall
+    assert caps_h(k) + k * tall + gap * (len(boxes) - 1) <= FIG_H + PT, f["title"]
+    y, last = BODY_Y, None
+    for b, c in zip(boxes, caps):
+        n = text_lines(c, wide * k, 12)
+        line(s, MARGIN, y - 2 * PT, int(wide * k), n * CAP_LINE + 2 * PT, c, 12, color=INK)
+        y += n * CAP_LINE + 2 * PT
+        fw, fh = add_pic(s, cropped(m, b), MARGIN, y, w=int((b[2] - b[0]) * k))
+        last = (MARGIN, y, fw, fh)
+        y += fh + gap
+    return int(wide * k), last, k
+
+
+def frame_row(s, f, p, height):
+    """A sheet's frames side by side at one scale, centred, each under its title as a 12 pt caption, all within
+    `height` (KB §69.210; slide 43's 9 pt area titles were baked in). f["frames"]: (box in p's pixels, caption).
+    Returns the y under the frames."""
+    gap = 16 * PT
+    top = CAP_LINE + 2 * PT
+    k = (height - top) / float(max(b[3] - b[1] for b, _ in f["frames"]))
+    k = min(k, (CONTENT_W - gap * (len(f["frames"]) - 1)) / float(sum(b[2] - b[0] for b, _ in f["frames"])))
+    x = MARGIN + (CONTENT_W - k * sum(b[2] - b[0] for b, _ in f["frames"]) - gap * (len(f["frames"]) - 1)) / 2.0
+    bottom = BODY_Y
+    for b, c in f["frames"]:
+        fw = int((b[2] - b[0]) * k)
+        assert text_lines(c, fw, 12) == 1, (f["title"], c)
+        line(s, int(x), BODY_Y - 2 * PT, fw, top, c, 12, color=INK)
+        _, fh = add_pic(s, cropped(p, b), int(x), BODY_Y + top, w=fw)
+        bottom = max(bottom, BODY_Y + top + fh)
+        x += fw + gap
+    return bottom
+
+
+def scale_bar(s, x, y, length, km, size=11):
+    """A layout's scale bar as shapes (KB §69.210): `km` = (divisions, km in each) from its script, `length` the
+    bar's length on the slide (its length in the export times the frame's scale); alternate divisions filled, a
+    label at each division, as the export's 'Double Alternating Scale Bar' with labels at divisions; its title
+    beside the bar, so it takes two lines' height (SCALE_H) and a key fits above it beside frame B."""
+    n, step = km
+    seg = length / float(n)
+    for i in range(n + 1):
+        lab = "%g" % (i * step) + (" km" if i == n else "")
+        lx = x + i * seg - (0 if i == 0 else text_width("%g" % (i * step), size) / 2.0)
+        line(s, int(lx), int(y), int(text_width(lab, size) + 4 * PT), 14 * PT, lab, size, color=INK)
+    by = y + 16 * PT
+    for i in range(n):
+        seg_sh = shape(s, MSO_SHAPE.RECTANGLE, int(x + i * seg), int(by), int(seg), int(7 * PT),
+                       WHITE if i % 2 == 0 else NAVY)
+        seg_sh.line.color.rgb = WHITE
+        seg_sh.line.width = Emu(int(1.0 * PT))
+    line(s, int(x + length + 8 * PT), int(by - 3.5 * PT), 80 * PT, 14 * PT, "Scale of B", size, bold=True, color=INK)
+    return y + SCALE_H
+
+
 def split_legend(s, f, path):
     """If make_interim_figs.py wrote <layout>__map.png and __legend.png, use them: the map
     across the full width, the takeaways under it on the left, the legend on the right."""
@@ -287,14 +358,28 @@ def split_legend(s, f, path):
     m, lg = dark(m), dark(lg)
     px_w, px_h = png_size(m)
     if f.get("map_left"):                    # a tall map (16, 17: frame A over frame B): map left at full
-        w, h = add_pic(s, m, MARGIN, BODY_Y, h=FIG_H)   # height; takeaways, then the legend, on the right
+        fb = None                            # height; takeaways, then the legend, on the right
+        if f.get("frames"):                  # the frames cut free of their titles and scale bar (KB §69.210)
+            w, fb, k = frame_stack(s, f, m)
+            sb_y = fb[1] + fb[3] - SCALE_H   # B's scale bar beside its foot, where the export had it
+            scale_bar(s, fb[0] + fb[2] + 24 * PT, sb_y, (f["scale"]["px"][1] - f["scale"]["px"][0]) * k,
+                      f["scale"]["km"])
+        else:
+            w, h = add_pic(s, m, MARGIN, BODY_Y, h=FIG_H)
         x = MARGIN + w + 24 * PT
         tw = RIGHT - x
         ph = f.get("points_h", 176) * PT     # points_h (pt): more room when the takeaways run long
         lw_px, lh_px = png_size(lg)
         if f.get("legend_xy"):               # legend_xy (pt: x, y, width): the legend in the free room beside
             lx, ly, lw = [v * PT for v in f["legend_xy"]]   # frame B, the column all the tiles' (KB §69.192)
-            add_pic(s, lg, lx, ly, w=lw, h=int(lw * lh_px / lw_px))
+            if fb:                           # with frames, beside frame B's top, clear of its scale bar
+                lx, ly = fb[0] + fb[2] + 24 * PT, fb[1]
+                assert lx + lw <= x - 18 * PT, (f["title"], (lx + lw) / PT, x / PT)
+                assert map_key(s, f["key"], lx, ly, lw, draw=False) <= sb_y - 10 * PT, f["title"]
+            if f.get("key"):                 # the legend as slide text (KB §69.209)
+                map_key(s, f["key"], lx, ly, lw)
+            else:
+                add_pic(s, lg, lx, ly, w=lw, h=int(lw * lh_px / lw_px))
             ph = FIG_H
         if f.get("tiles"):                   # number tiles above the legend, two to a row where they fit (KB §69.192)
             cols = 2 if tw >= 300 * PT else 1
@@ -305,6 +390,9 @@ def split_legend(s, f, path):
         if f.get("legend_xy"):
             return True
         y = BODY_Y + ph + 8 * PT
+        if f.get("key"):                     # the legend as slide text under the tiles (KB §69.209)
+            map_key(s, f["key"], x, y + 6 * PT, min(tw, f.get("key_w", 330) * PT))
+            return True
         lh = BODY_Y + FIG_H - y
         lw = min(int(lh * lw_px / lh_px), tw, int(lw_px * LEGEND * 1.6))   # larger beside a tall map (KB §69.172)
         add_pic(s, lg, x, y + (lh - int(lw * lh_px / lw_px)) // 2, w=lw, h=int(lw * lh_px / lw_px))
@@ -326,14 +414,20 @@ def split_legend(s, f, path):
     add_pic(s, m, MARGIN + (CONTENT_W - w) // 2, BODY_Y, w=w, h=h)
     y = BODY_Y + h + 12 * PT
     room = BOTTOM - y                        # height left above the footer
-    lw_px, lh_px = png_size(lg)
-    max_w = 300 * PT
-    if lw_px > 3 * lh_px:                    # one wide row of items: regrouped to fit the room (KB §69.16)
-        lg = restack(lg, room / float(PT), max_w / float(PT))
+    if f.get("key"):                         # the legend as slide text, right of the tiles (KB §69.209)
+        lw = f.get("key_w", 300) * PT
+        kh = map_key(s, f["key"], RIGHT - lw, y, lw, draw=False) - y
+        map_key(s, f["key"], RIGHT - lw, y + max(0, (room - kh) // 2), lw)
+        assert kh <= room, (f["title"], kh / PT, room / PT)
+    else:
         lw_px, lh_px = png_size(lg)
-    lw = min(int(room * lw_px / lh_px), max_w, lw_px * LEGEND)
-    lh = int(lw * lh_px / lw_px)
-    add_pic(s, lg, RIGHT - lw, y, w=lw, h=lh)
+        max_w = 300 * PT
+        if lw_px > 3 * lh_px:                # one wide row of items: regrouped to fit the room (KB §69.16)
+            lg = restack(lg, room / float(PT), max_w / float(PT))
+            lw_px, lh_px = png_size(lg)
+        lw = min(int(room * lw_px / lh_px), max_w, lw_px * LEGEND)
+        lh = int(lw * lh_px / lw_px)
+        add_pic(s, lg, RIGHT - lw, y, w=lw, h=lh)
     if f.get("tiles"):                       # number tiles in a row left of the legend (KB §69.192)
         stat_tiles(s, f["tiles"], MARGIN, y, CONTENT_W - lw - 18 * PT, len(f["tiles"]), min(room, 150 * PT))
     else:
@@ -347,7 +441,12 @@ def figure_slide(prs, f):
         pill(s, f["verdict"])
     if f.get("hyp"):                         # a slide that tests a hypothesis wears its verdict board chip (KB §69.189)
         verdict_chip(s, f["hyp"])
+    if f.get("chart"):                       # a chart drawn as shapes, not a picture of one (KB §69.203)
+        return chart_slide(s, f)
     paths = [image_path(k, r) for k, r in f["images"]]
+    if f.get("map_only"):                    # a layout's map without its legend (make_interim_figs.py's __map export),
+        paths = [dark(os.path.join(IMG, os.path.basename(p)[:-4] + "__map.png")) if m else p   # its legend set as
+                 for p, m in zip(paths, f["map_only"])]                                      # slide text (§69.209)
     if f.get("crop"):                        # crop: one box per image, or None to keep it whole
         paths = [cropped(p, b) if b else p for p, b in zip(paths, f["crop"])]
     if len(paths) == 1:
@@ -375,7 +474,7 @@ def figure_slide(prs, f):
                     bh = min(foot - y, 84 * PT)
                     band = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, foot - bh, tw, bh, mix(TINT, BLUE, 0.55),
                                  round_=0.12)
-                    say(band, f["answer"], 15, color=WHITE, align=PP_ALIGN.LEFT)
+                    say(band, f["answer"], 15, color=WHITE, align=PP_ALIGN.CENTER)   # centred, as the author set it (KB §69.200)
                     band.text_frame.margin_left = band.text_frame.margin_right = Emu(18 * PT)
                 if f["points"]:
                     bullets(s, f["points"], size=15 if tw > 300 * PT else 14, top=y, height=BOTTOM - y, space=10,
@@ -392,19 +491,68 @@ def figure_slide(prs, f):
             if h > cap:
                 h = cap
                 w = int(h * aspect)
-            add_pic(s, paths[0], MARGIN + (CONTENT_W - w) // 2, BODY_Y, w=w, h=h)
+            if f.get("frames"):               # frames side by side, their titles as captions (KB §69.210)
+                h = frame_row(s, f, paths[0], cap) - BODY_Y
+            else:
+                add_pic(s, paths[0], MARGIN + (CONTENT_W - w) // 2, BODY_Y, w=w, h=h)
             y = BODY_Y + h + 12 * PT + (MAT if light(paths[0]) else 0)
+            if f.get("key"):                  # its legend as slide text under it, as wide as the tiles (KB §69.209)
+                y = map_key(s, f["key"], MARGIN, y - 2 * PT, CONTENT_W) + 8 * PT
             if f.get("tiles"):                # a row of number tiles under the chart (KB §69.187)
                 tile_row(s, f["tiles"], y)
             else:
                 below(s, f, y)
+    elif f.get("grid"):                      # columns of stacked frames, each with its key, tiles beside (KB §69.209)
+        cols = f["grid"]
+        per = len(paths) // cols
+        caps = f.get("captions") or [None] * len(paths)
+        keys = f.get("col_keys") or [None] * cols
+        tile_w = f.get("tile_w", 0) * PT
+        gx, gap, cap_line = 24 * PT, 10 * PT, 16 * PT
+        avail = CONTENT_W - (tile_w + 24 * PT if tile_w else 0)
+        cw = (avail - gx * (cols - 1)) / float(cols)
+
+        cap_n = [max(text_lines(caps[c * per + j], cw - 8 * PT, 12) if caps[c * per + j] else 0 for c in range(cols))
+                 for j in range(per)]        # a caption row as tall as its longest, so the frames line up across
+
+        def cap_lines(i):
+            return cap_n[i % per]
+
+        def col_h(c, pw):
+            idx = range(c * per, (c + 1) * per)
+            h = sum(pw * png_size(paths[i])[1] / float(png_size(paths[i])[0]) for i in idx)
+            h += sum(cap_lines(i) * cap_line + 2 * PT for i in idx if cap_lines(i)) + gap * (per - 1)
+            return h + (8 * PT + map_key(s, keys[c], 0, 0, cw, draw=False) if keys[c] else 0)
+        pw = cw                              # a frame narrower than its column only if the columns would not fit
+        while max(col_h(c, pw) for c in range(cols)) > BOTTOM - BODY_Y:
+            pw -= 4 * PT
+        for c in range(cols):
+            x, y = MARGIN + c * (cw + gx), BODY_Y
+            for i in range(c * per, (c + 1) * per):
+                if cap_lines(i):
+                    n = cap_lines(i)
+                    if caps[i]:
+                        line(s, x, y - 2 * PT, int(cw), n * cap_line + 2 * PT, caps[i], 12, color=INK)
+                    y += n * cap_line + 2 * PT
+                _, h = add_pic(s, paths[i], x, y, w=int(pw))
+                y += h + gap
+            if keys[c]:
+                map_key(s, keys[c], x, y - gap + 8 * PT, cw)
+        if f.get("tiles"):
+            tx = MARGIN + avail + 24 * PT
+            n = len(f["tiles"])
+            stat_tiles(s, f["tiles"], tx, BODY_Y, RIGHT - tx, 1, (BOTTOM - BODY_Y - (n - 1) * 12 * PT) // n)
     elif f.get("stack"):                     # figures stacked in the left column, takeaways right (KB §69.169)
         gap = 10 * PT + (MAT if any(light(p) for p in paths) else 0)   # room for a white mat
         aspects = [png_size(p)[0] / float(png_size(p)[1]) for p in paths]
         caps = f.get("captions") or [None] * len(paths)   # captions: slide text over a picture cut free of its own
         cap_h = 18 * PT                                   # small labels (KB §69.195)
-        room = FIG_H - gap * (len(paths) - 1) - cap_h * sum(1 for c in caps if c)
-        w = min(f["stack"] * PT, int(room / sum(1 / a for a in aspects)))
+        below_key = f.get("key") and f.get("key_at") != "beside"   # a key under the stack takes from its room
+        w = f["stack"] * PT
+        for _ in range(3):                   # the key's height depends on the width it gets, and that on the key
+            kh = (map_key(s, f["key"], 0, 0, w, draw=False) + 8 * PT) if below_key else 0
+            room = FIG_H - gap * (len(paths) - 1) - cap_h * sum(1 for c in caps if c) - kh
+            w = min(f["stack"] * PT, int(room / sum(1 / a for a in aspects)))
         y = BODY_Y
         for p, c in zip(paths, caps):
             if c:
@@ -412,27 +560,130 @@ def figure_slide(prs, f):
                 y += cap_h
             _, h = add_pic(s, p, MARGIN, y, w=w)
             y += h + gap
+        if below_key:                        # the last picture's legend as slide text under it (KB §69.209)
+            y = map_key(s, f["key"], MARGIN, y - gap + 8 * PT, w) + gap
         x = MARGIN + w + 24 * PT
+        top = BODY_Y
+        if f.get("key_at") == "beside":      # the key heads the right column, the tiles under it (KB §69.209)
+            top = map_key(s, f["key"], x, BODY_Y, RIGHT - x) + 14 * PT
         if f.get("tiles"):                   # number tiles in one column beside the stack, its height (KB §69.191)
             n = len(f["tiles"])
-            stat_tiles(s, f["tiles"], x, BODY_Y, RIGHT - x, 1, (y - gap - BODY_Y - (n - 1) * 12 * PT) // n)
+            stat_tiles(s, f["tiles"], x, top, RIGHT - x, 1, (y - gap - top - (n - 1) * 12 * PT) // n)
         else:
             bullets(s, f["points"], size=15 if RIGHT - x > 300 * PT else 14, top=BODY_Y + 8 * PT,
                     height=BOTTOM - BODY_Y - 8 * PT, space=10, left=x, width=RIGHT - x)
     else:                                    # figures side by side, takeaways beneath
         gap = 16 * PT
         w = int((CONTENT_W - gap * (len(paths) - 1)) / len(paths))
+        caps = f.get("captions") or [None] * len(paths)   # captions over pictures cut free of their own (KB §69.201)
+        top = BODY_Y + (18 * PT if any(caps) else 0)
         h = 0
-        for i, p in enumerate(paths):
-            h = max(h, add_pic(s, p, MARGIN + i * (w + gap), BODY_Y, w=w)[1])   # the tallest, not the last
+        for i, (p, c) in enumerate(zip(paths, caps)):
+            if c:
+                line(s, MARGIN + i * (w + gap), BODY_Y - 2 * PT, w, 18 * PT, c, 12, color=INK)
+            h = max(h, add_pic(s, p, MARGIN + i * (w + gap), top, w=w)[1])   # the tallest, not the last
+        y = top + h + 12 * PT + (MAT if any(light(p) for p in paths) else 0)
+        if f.get("keys"):                    # each picture's legend as slide text under it (KB §69.201)
+            y = max(key(s, items, MARGIN + i * (w + gap), top + h + 8 * PT, w, cols)
+                    for i, (cols, items) in enumerate(f["keys"])) + 10 * PT
         if f.get("tiles"):                   # a row of number tiles under the figures (KB §69.191)
-            tile_row(s, f["tiles"], BODY_Y + h + 12 * PT + (MAT if any(light(p) for p in paths) else 0))
+            tile_row(s, f["tiles"], y)
         else:
             below(s, f, BODY_Y + h + 12 * PT)
     for sh in s.shapes:                      # alt text: the slide's title, not the image's file name (KB §69.9)
         if sh.shape_type == 13:
             sh._element.nvPicPr.cNvPr.set("descr", f["title"])
     return s
+
+
+GROUND = RGBColor(0xC8, 0xC8, 0xC8)         # a key chip's ground: the maps' grey hillshade, so dark symbols show
+
+
+def text_lines(text, width, size, bold=False):
+    """How many lines text takes in a box of this width (mars_theme's text boxes have no insets; text_width matched
+    the exported PDF to within 1 % on KB §69.209's key labels)."""
+    return max(1, int(math.ceil(text_width(text, size, bold=bold) / float(width) - 0.02)))
+
+
+def map_key(s, spec, x, y, w, draw=True, size=11):
+    """A map's legend as slide text (KB §69.209), its items from the figure script (final.py's key dicts): a title,
+    items in cols columns (across, or down the columns with down), each label beside one or more chips (fill;
+    outline, line or dot on the map's grey ground; chip: their width, pt), a note under. Measures without drawing
+    when draw is False. Returns the y under it."""
+    # a number keeps its unit and "≥" its number on their line, as in the tiles (slide 43 broke "≥ 1 / km", §69.210)
+    items = [(UNIT.sub("\u00a0", GE.sub("\\1\u00a0", lab)), sw) for lab, sw in spec["items"]]
+    if spec.get("iou"):                      # make_fig_map_agreement.py's legend: each class with its IoU
+        iou = _log("map_agreement_v3.json")[spec["iou"]]["classes"]
+        items = [("%s  %.2f" % (lab, iou[lab]["iou"] or 0) if lab in iou else lab, sw) for lab, sw in items]
+    cols = spec.get("cols", 1)
+    cw = w / float(cols)
+    chip_w, chip_h, line_h = spec.get("chip", 22) * PT, 12 * PT, 13.5 * PT
+    nsw = max(len(sw) for _, sw in items)
+    lab_x = nsw * (chip_w + 4 * PT) + 4 * PT
+    lab_w = cw - lab_x - 4 * PT             # the label box: its text measured against this width
+    if spec.get("title"):
+        n = text_lines(spec["title"], w - 4 * PT, size, True)
+        if draw:
+            line(s, x, y, w, n * line_h + 2 * PT, spec["title"], size, bold=True, color=INK)
+        y += n * line_h + 4 * PT
+    lines = text_lines
+    nrows = -(-len(items) // cols)
+    order = ([(k % nrows, k // nrows) for k in range(len(items))] if spec.get("down")
+             else [(k // cols, k % cols) for k in range(len(items))])
+    heights = [16 * PT] * nrows
+    for (r, _), (label, _) in zip(order, items):
+        heights[r] = max(heights[r], lines(label, lab_w, size) * line_h + 3 * PT)
+    tops = [y + sum(heights[:r]) for r in range(nrows)]
+    if draw:
+        for (r, c), (label, swatches) in zip(order, items):
+            cx, cy = x + c * cw, tops[r] + (min(heights[r], 16 * PT) - chip_h) / 2.0
+            for j, sw in enumerate(swatches):
+                rgb, kind = RGBColor(*sw[0]), sw[1]
+                sx = int(cx + j * (chip_w + 4 * PT))
+                chip = shape(s, MSO_SHAPE.RECTANGLE, sx, int(cy), int(chip_w), int(chip_h),
+                             rgb if kind == "fill" else GROUND)
+                chip.line.color.rgb = MUTED
+                chip.line.width = Emu(int(0.5 * PT))
+                wd = sw[2] if len(sw) > 2 else 1.5
+                if kind == "outline":        # a polygon's edge in its colour
+                    o = shape(s, MSO_SHAPE.RECTANGLE, sx + int(4 * PT), int(cy + 3 * PT), int(chip_w - 8 * PT),
+                              int(chip_h - 6 * PT), None)
+                    o.line.color.rgb = rgb
+                    o.line.width = Emu(int(max(1.25, wd) * PT))
+                elif kind == "line":         # a line's colour and weight, as the script draws it
+                    rule(s, sx + 2 * PT, cy + chip_h / 2.0, sx + chip_w - 2 * PT, cy + chip_h / 2.0, rgb,
+                         max(1.0, min(wd, 6.0)))
+                elif kind == "dot":
+                    shape(s, MSO_SHAPE.OVAL, int(sx + chip_w / 2 - 2.5 * PT), int(cy + chip_h / 2 - 2.5 * PT),
+                          int(5 * PT), int(5 * PT), rgb)
+            tf = textbox(s, int(cx + lab_x), int(tops[r]), int(lab_w), int(heights[r]),
+                         anchor=MSO_ANCHOR.TOP)
+            p = tf.paragraphs[0]
+            no_bullet(p)
+            p.line_spacing = 0.95
+            style(p.add_run(), size, color=INK).text = label
+    y = tops[-1] + heights[-1]
+    if spec.get("note"):
+        n = lines(spec["note"], w - 4 * PT, 10.5)
+        if draw:
+            line(s, x, y + 4 * PT, w, n * 13 * PT + 2 * PT, spec["note"], 10.5, color=MUTED)
+        y += 6 * PT + n * 13 * PT
+    return y
+
+
+def key(s, items, x, y, w, cols, size=10.5):
+    """A legend as slide text (KB §69.201): a swatch and its label per item, cols to a row, read across. items:
+    (label, (r, g, b)), or (label, None) for no colour, an outlined swatch. Returns the y under the last row."""
+    rh, sw = 15 * PT, 11 * PT
+    cw = w // cols
+    for k, (label, rgb) in enumerate(items):
+        cx, cy = x + (k % cols) * cw, y + (k // cols) * rh
+        sq = shape(s, MSO_SHAPE.RECTANGLE, cx, cy + (rh - sw) // 2, sw, sw, RGBColor(*rgb) if rgb else None)
+        if rgb is None:
+            sq.line.color.rgb = MUTED
+            sq.line.width = Emu(int(0.75 * PT))
+        middle(s, cx + sw + 6 * PT, cy, cw - sw - 10 * PT, rh, label, size, color=INK)
+    return y + -(-len(items) // cols) * rh
 
 
 def mix(a, b, t):
@@ -742,6 +993,26 @@ def verdict_slide(prs, group):
     speak(s, title, "; ".join("%s %s" % (r[0], r[3]) for r in F.HYPOTHESES))
 
 
+def questions_slide(prs, group):
+    """The prospectus's six questions as a board after the verdicts, one card each: the question, the answer as a chip
+    (neutral: an answer, not a verdict), and the fact that settles it (KB §69.205)."""
+    title = "The prospectus's six questions, answered"
+    s = new(prs, title, group)
+    n, gap = len(F.QUESTIONS), 8 * PT
+    rh = int((BOTTOM - 8 * PT - BODY_Y - (n - 1) * gap) / n)
+    fx = MARGIN + 474 * PT
+    for k, (qid, question, answer, fact, _) in enumerate(F.QUESTIONS):
+        y = BODY_Y + k * (rh + gap)
+        card(s, MARGIN, y, CONTENT_W, rh)
+        dot(s, MARGIN + 12 * PT, y + (rh - 30 * PT) // 2, 30 * PT, qid, fill=SKY, size=10.5)
+        question, fact = UNIT.sub("\u00a0", question), UNIT.sub("\u00a0", fact)   # a number keeps its unit
+        middle(s, MARGIN + 56 * PT, y, 250 * PT, rh, question, 13.5, color=WHITE)
+        say(shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN + 318 * PT, y + (rh - 26 * PT) // 2, 142 * PT, 26 * PT,
+                  mix(TINT, BLUE, 0.55), round_=0.5), answer, 12, color=WHITE)
+        middle(s, fx, y, RIGHT - 14 * PT - fx, rh, fact, 12, color=INK)
+    speak(s, title, "; ".join("%s %s" % (r[0], r[4]) for r in F.QUESTIONS))
+
+
 def verdict_chip(s, hid):
     """The hypothesis's id and verdict on the kicker's line, right-aligned: the verdict board's chip, its colour,
     glyph and word (never colour alone), so a test slide and the board read as one."""
@@ -753,6 +1024,8 @@ def verdict_chip(s, hid):
 
 
 UNIT = re.compile(r"(?<=\d) (?=(?:m|km|km²|µm|m/km|s|tiu)\b)")   # the space between a number and its unit
+KAPPA = re.compile(r"κ (?=[\d−-])")   # and the space after κ, before its value (KB §69.206)
+GE = re.compile(r"([≥≤]) (?=\d)")       # and a bound its number (KB §69.210)
 
 
 def stat_tiles(s, items, x, y, w, cols, th=None):
@@ -769,6 +1042,7 @@ def stat_tiles(s, items, x, y, w, cols, th=None):
     off = max(10 * PT, int(th - (big * 1.4 + 4) * PT - lines * cap * 1.2 * PT) // 2)
     for k, (num, text) in enumerate(items):
         text = UNIT.sub(" ", text)        # a number keeps its unit on its line (KB §69.191)
+        text = KAPPA.sub("κ\u00a0", text)       # and κ its value (KB §69.206)
         tx, ty = x + (k % cols) * (tw + gap), y + (k // cols) * (th + gap)
         card(s, tx, ty, tw, th)
         line(s, tx + 16 * PT, ty + off, tw - 32 * PT, big * 1.4 * PT, num, size, font=HEAD, color=SKY)
@@ -877,6 +1151,743 @@ def compare_panel(s, c, x, y, w):
     return end + 18 * PT
 
 
+# ------------------------------------------------------------ charts as slide shapes (KB §69.203, §69.204): the values
+# read from the logs or the record exactly as the scripts that drew them as pictures read them (never retyped), the
+# wordings final.py's. A reader returns one entry per panel: a list of rows, values[row] = [(series, value, low, high
+# [, label]), ...] (low and high None without an interval), or a dict holding that as "values" with, optionally, "rows"
+# and "series_names" (names the record gives, which must equal final.py's), "bands" and "notes" per row (dot charts),
+# or "lines", "refs" and "xticks" (line charts).
+ORANGE = RGBColor(0xE0, 0x7B, 0x39)          # the second series and the third, with BLUE checked on the navy ground by
+GREEN = RGBColor(0x2F, 0xA3, 0x6B)           # the dataviz validator (KB §69.204); green apart from orange only with a
+SERIES = {"blue": BLUE, "orange": ORANGE, "green": GREEN, "ink": INK,    # second cue, so it always has its own marker;
+          "muted": MUTED, "pale": PALE}                                                 # muted: a chance line, dashed
+SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def _log(*name):
+    return json.load(open(os.path.join(HERE, "logs", *name), encoding="utf-8"))
+
+
+def signed(v, digits=1):
+    """+0.1 / −0.2 / 0, with the true minus."""
+    return "0" if v == 0 else ("%+.*f" % (digits, v)).replace("-", MINUS)
+
+
+def tick_label(t):
+    """A signed axis tick: +0.2, −10, and 0 bare."""
+    return "0" if t == 0 else ("%+g" % t).replace("-", MINUS)
+
+
+def svm_windows_values():
+    """make_fig_final.svm_windows(): the SVM stand-in by how much ground it sees, beside the U-Net v3."""
+    r = _log("svm_label_cap_thermsplit.json")
+    out = []
+    for ts in ("v2", "v3"):
+        sc = r["test"][ts]["scores"]
+        rows = [[(j, 100 * sc["sk_%s_%s" % (ls, k)]["accuracy"], None, None) for j, ls in enumerate(("v2", "v3"))]
+                for k in ("pixel", "context", "wide", "wide_xy")]
+        rows.append([(2, 100 * sc["pro_unet_v3"]["accuracy"], None, None)])
+        out.append(rows)
+    return out
+
+
+def r2_values():
+    """make_fig_final.r2_sample(): each map's probability-sample estimate (95 % interval) and held-out score."""
+    r = _log("r2", "r2_agent_waived_result.json")
+    r["overall"].update({k: v for k, v in _log("r2", "r2_v3_result.json")["overall"].items() if k.endswith("_v3")})
+    rows = []
+    for key, check in (("unet_v3", "global60_landforms_unet_v3_200m_seamfix_on_v2_labels"),
+                       ("svm_v3", "v3_200m_mode11_on_v2_labels"), ("svm4", "200m_mode11"),
+                       ("unet4", "global60_landforms_unet_200m_seamfix"), ("svm7", "v2_200m_mode11"),
+                       ("unet7", "global60_landforms_unet_v2_200m_seamfix")):
+        e = {k: 100 * v for k, v in r["overall"][key].items()}
+        h = 100 * _log("global60_classification_check_%s.json" % check)["held_out"]["accuracy"]
+        rows.append([(0, e["est"], e["lo"], e["hi"]), (1, h, None, None)])
+    return [rows]
+
+
+def extra_runs_values():
+    """make_fig_final.extra_runs(): each U-Net window map on both held-out sets, with block-bootstrap intervals."""
+    r = _log("v3_extras.json")
+    keys = ["unet_v2", "cut", "add", "base", "noth", "rep"]
+    for k, name in (("edf", "v3_edf.json"), ("edf2", "v3_edf2.json")):   # the edifice retrainings, once scored
+        if os.path.exists(os.path.join(HERE, "logs", name)):
+            e = _log(name)
+            for s in ("v2_polygons", "v3_polygons"):
+                r[s]["full"][k] = e[s]["full"]["edf"]
+                r[s]["block_bootstrap"][k] = e[s]["block_bootstrap"]["edf"]
+            keys.append(k)
+    keys = [k for k in keys if k in r["v2_polygons"]["full"]]
+    out = []
+    for metric in ("accuracy", "balanced"):
+        rows = []
+        for k in keys:
+            row = []
+            for j, s in enumerate(("v2_polygons", "v3_polygons")):
+                lo, hi = (100 * x for x in r[s]["block_bootstrap"][k][metric + "_ci95"])
+                row.append((j, 100 * r[s]["full"][k][metric], lo, hi))
+            rows.append(row)
+        out.append(rows)
+    return out
+
+
+def thermal_values():
+    """make_fig_global60.py's two panels, from KB §28.10 by that script's own reader and self-check (which stops the
+    build if the record disagrees with itself): A the index by province, B the sources' DN in four provinces."""
+    import make_fig_global60 as G                 # matplotlib is imported, not used: the script draws only from main()
+    index, groups, prov, recorded = G.read_record()
+    names, kinds = G.check(index, groups, prov, recorded)
+    a = dict(rows=["%s (%s)" % (n, k) for n, k, _, _ in index],
+             values=[[(0 if k == "dusty" else 1, m, m - sd, m + sd, "%s ± %.3f" % (signed(m, 4), sd))]
+                     for _, k, m, sd in index])
+    whole = prov[next(n for n in prov if n.startswith("whole mosaic"))]
+    b = dict(series_names=["%s (%s)" % (n, kinds[n]) for n in names],
+             values=[[(i, prov[n][j][0], prov[n][j][0] - prov[n][j][1], prov[n][j][0] + prov[n][j][1])
+                      for i, n in enumerate(names)] for j in range(3)],
+             bands=[(whole[j][0] - whole[j][1], whole[j][0] + whole[j][1], whole[j][0]) if whole[j] else None
+                    for j in range(3)],
+             notes=["%s DN" % signed(groups["difference"][j], 2) for j in range(3)])
+    return [a, b]
+
+
+def depressions_values():
+    """make_fig_final.depressions(): precision and recall by minimum diameter, beside the shifted-crater chance."""
+    c = _log("crater_recall_by_state.json")["curve_one_side_cut"]
+    keys = sorted(c, key=float)
+    return [dict(lines=[(0, [(i, 100 * c[k][what + "_uncut"]) for i, k in enumerate(keys)]),
+                        (1, [(i, 100 * c[k]["baseline_%s_uncut" % what]) for i, k in enumerate(keys)])],
+                 xticks=[(i, "≥ " + k) for i, k in enumerate(keys)])
+            for what in ("precision", "recall")]
+
+
+def sfd_values():
+    """make_fig_crater_sfd.py: craters at least D across per km², the catalogue, the depressions and the accepts."""
+    R = _log("crater_sfd.json")
+    out = []
+    for key in ("±60°", "Ius Chasma", "Athabasca Valles"):
+        w = R["windows"][key]
+        out.append(dict(lines=[(j, sorted((float(D), v["per_km2"]) for D, v in w[name].items() if v["n"] > 0))
+                               for j, name in enumerate(("robbins", "candidates", "accepted")) if name in w]))
+    return out
+
+
+def baselines_values():
+    """make_fig_baselines.py: the SVM map's held-out scores as the mode filter widens, against flat references (the
+    U-Net, the nearest training polygon, elevation and latitude only, one class everywhere)."""
+    mc, eb = _log("mode_curve.json"), _log("elevation_baseline.json")
+    near = {"svm4": _log("spatial_baseline_nearest.json")["held_out"],
+            "svm7": _log("spatial_baseline_nearest_v2.json")["held_out"]}
+    km = mc["sizes_km"]
+    out = []
+    for key, which in (("svm4", "four"), ("svm7", "seven")):
+        by = mc["maps"][key]["by_size"]
+        sizes = [str(s) for s in mc["sizes_px_400m"]]
+        out.append(dict(lines=[(0, [(i, 100 * by[s]["accuracy"]) for i, s in enumerate(sizes)]),
+                               (1, [(i, 100 * by[s]["balanced"]) for i, s in enumerate(sizes)])],
+                        refs=[100 * mc["maps"][key]["unet_accuracy"], 100 * near[key]["accuracy"],
+                              100 * eb["sets"][which]["accuracy"], 100 * near[key]["one_class_everywhere"]],
+                        xticks=[(0, "raw 400 m")] + [(i, "%g km" % k) for i, k in enumerate(km[1:], 1)]))
+    return out
+
+
+def tes_values():
+    """make_fig_tes.py: each layer against calibrated TES inertia, r across ±60° and the median within 15° blocks with
+    its middle half."""
+    R = _log("tes_global_check.json")["nightside"]
+    rows = []
+    for name in ("Viking red", "THEMIS night DN", "diurnal-contrast index", "THEMIS day DN", "slope"):
+        d = R[name]
+        lo, hi = d["r_within_blocks_p25_p75"]
+        rows.append([(0, d["r_global"], None, None, signed(d["r_global"], 2)),
+                     (1, d["r_within_blocks_median"], lo, hi, signed(d["r_within_blocks_median"], 2))])
+    return [rows]
+
+
+def t1_values():
+    """make_fig_t1_pro.py: what each left-out band group adds to Pro's SVM, in points, with its paired-bootstrap 95 %
+    interval; series 0 where the interval clears 0 (resolved), 1 where it does not."""
+    rows = []
+    for f in ("t1_bootstrap_200m_vs_nothermal_200m.json", "t1_bootstrap_400m_vs_nothermal_400m.json",
+              "t1_bootstrap_400m_vs_novisible_400m.json", "t1_bootstrap_400m_vs_terrain_400m.json"):
+        r = _log(f)
+        d = -100 * r["diff_acc"]                     # the json holds B - A
+        lo, hi = sorted(-100 * x for x in r["diff_acc_ci95"])
+        rows.append([(0 if lo > 0 or hi < 0 else 1, d, lo, hi,
+                      "%s  [%s, %s]" % (signed(d, 2), signed(lo, 2), signed(hi, 2)))])
+    return [rows]
+
+
+def t5_values():
+    """make_fig_t5_traced.py: the share of profiles each band separates across the geologic map's lAv contacts and
+    across the margins traced on CTX, with 95 % intervals; the two sets named from their logs."""
+    m = _log("t5_flow_margins.json")["sets"]["lAv contacts"]
+    t = _log("t5_flow_margins_traced.json")["sets"]["lAv contacts"]
+    rows = []
+    for key in ("viking_r", "viking_g", "viking_b", "day_ir", "night_ir", "contrast_index"):
+        row = []
+        for j, st in enumerate((m, t)):
+            b = st["bands"][key]
+            lo, hi = (100 * v for v in b["ci95"])
+            row.append((j, 100 * b["separates"], lo, hi, "%.1f%%" % (100 * b["separates"])))
+        rows.append(row)
+    return [dict(values=rows, series_names=[
+        "geologic-map contacts, 1:20 M (%d profiles, %d contacts)" % (m["profiles"], m["contacts"]),
+        "lava margins traced on CTX (%d profiles, %d margins)" % (t["profiles"], t["contacts"])])]
+
+
+def material_values():
+    """make_fig_material.thermal_gain_deck(): the thermal gain on calibrated material labels, one row per label set,
+    maximum likelihood and boosted trees as the series, coloured by the decision rule (helps; does not; with map
+    coordinates)."""
+    t12, t15, t16 = _log("t12_label_robustness.json"), _log("t15_coords_control.json"), _log("t16_dust_cover_labels.json")
+    names, rows = [], []
+
+    def runs(v, coords):
+        out = []
+        for j, c in enumerate(("ML", "GBT")):
+            g = v["runs"]["block " + c]["thermal_gain"]
+            out.append((j, 100 * g["accuracy"], 100 * g["accuracy_ci95"][0], 100 * g["accuracy_ci95"][1], None,
+                        "orange" if g["thermal_helps"] else ("pale" if coords else "blue")))
+        return out
+    for v in t12["variants"]:
+        e = v["edges"]
+        names.append(("inertia classes %d/%d tiu" % tuple(e)) if v["kind"] == "TI3" else
+                     ("units %d tiu, albedo %.2f" % (e[0], e[1])))
+        rows.append(runs(v, False))
+    g = t16["splits"]["block"]["sets"]["without thermal (no night, day)"]["gain_from_full_stack"]
+    names.append("dust cover classes")
+    rows.append([(0, 100 * g["accuracy"], 100 * g["accuracy_ci95"][0], 100 * g["accuracy_ci95"][1], None,
+                  "orange" if t16["splits"]["block"]["thermal_helps"] else "blue")])
+    for v in t15["variants"]:
+        names.append(("inertia 150/350" if v["kind"] == "TI3" else "units 150, 0.20") + " + map coordinates")
+        rows.append(runs(v, True))
+    return [dict(values=rows, rows=names)]
+
+
+def t4_values():
+    """make_fig_t4.py: A the median channel gradient in each window, all candidates and order ≥ 2 (log axis); B how
+    well each variable tells the windows apart, cross-validated AUC as bars from chance."""
+    d = _log("t4_channel_h2.json")
+    a, b = d["stage1_all"], d["stage1_order2"]
+    grad = [[(0, r["grad_median_a"], None, None), (1, r["grad_median_b"], None, None)] for r in (a, b)]
+    auc = [[(0, a[k], None, None), (1, b[k], None, None)] for k in ("auc_gradient", "auc_thermal", "auc_both")]
+    return [grad, auc]
+
+
+FOUR = ["Crater", "steep/windy hills", "lava tube", "Normal Ground"]
+SEVEN = FOUR + ["volcanic edifice", "apron", "fluvial channel"]
+
+
+def class_bars(svm_check, unet_check, classes):
+    """make_fig_final.svm_unet() and svm_unet_v2(): producer's and user's accuracy per class of an SVM and a U-Net
+    map under one scorer, from their classification checks."""
+    maps = [_log("global60_classification_check_%s.json" % k)["held_out"] for k in (svm_check, unet_check)]
+    return [[[(j, 100 * h[what][c], None, None, "%.0f" % (100 * h[what][c])) for j, h in enumerate(maps)]
+             for c in classes] for what in ("producers", "users")]
+
+
+def seven_values():
+    """svm_unet_v2("v3"): the seven-class maps on the v3 labels, on the 237 v2 held-out polygons."""
+    return class_bars("v3_200m_mode11_on_v2_labels", "global60_landforms_unet_v3_200m_seamfix_on_v2_labels", SEVEN)
+
+
+def four_values():
+    """svm_unet(): the four-class SVM (200 m, 11 x 11) and the two-pass U-Net on the 183 held-out polygons."""
+    return class_bars("200m_mode11", "global60_landforms_unet_200m_seamfix", FOUR)
+
+
+def seven_v2_values():
+    """svm_unet_v2(): the seven-class maps on the reviewed (v2) labels, the 237 held-out polygons."""
+    return class_bars("v2_200m_mode11", "global60_landforms_unet_v2_200m_seamfix", SEVEN)
+
+
+def t6_values():
+    """make_fig_tests567.py, T6 (H3): each input's stability (ARI, west- against east-trained Iso Cluster maps) and
+    coherence; series 1 for the composites."""
+    t6 = _log("t6_composite_stability.json")["inputs"]
+    names = ["Viking RGB", "day IR", "night IR", "4-band composite", "5-band composite"]
+    return [dict(rows=names, values=[[(1 if "composite" in n else 0, t6[n][key], None, None)] for n in names])
+            for key in ("stability_ari", "coherence")]
+
+
+def t7_values():
+    """make_fig_tests567.py, T7 (Q5): the highest Strahler order and the share of first-order cells on slopes >= 2
+    degrees, by channel threshold; the decision rule (half on real slopes) as B's reference."""
+    t7 = _log("t7_order_sweep.json")["thresholds"]
+    return [dict(lines=[(0, [(v["km2"], v["max_order"]) for v in t7.values()])]),
+            dict(lines=[(0, [(v["km2"], 100 * v["order1_steep_share"]) for v in t7.values()])], refs=[50])]
+
+
+def t13_values():
+    """make_fig_material.maps_on_units() (T13): each lead map class's enrichment in each thermophysical unit (the
+    unit's share in the class over its share overall), U-Net v3 and SVM v3, with each class's share of the map."""
+    t = _log("t13_maps_on_units.json")
+    out = []
+    for name in ("U-Net v3", "SVM v3"):
+        M = t["maps"][name]["classes"]
+        out.append(dict(rows=t["classes"], cols=t["units"], areas=[M[c]["area_share"] for c in t["classes"]],
+                        values=[[M[c]["enrichment"][u] for u in t["units"]] for c in t["classes"]]))
+    return out
+
+
+def t8_values():
+    """make_fig_t8.py (T8): each geologic unit group's enrichment in each class of the four-class map, P(class |
+    group) / P(class), with the group's share of the area; its groups in its order."""
+    d = _log("geomap_check.json")["groups"]
+    groups = [("v", "Volcanic"), ("ve", "Volcanic edifice"), ("vf", "Volcanic field"), ("h", "Highland"),
+              ("hm", "Highland massif"), ("hu", "Highland undivided"), ("i", "Impact"), ("a", "Apron"),
+              ("t", "Transition"), ("tu", "Transition undivided"), ("l", "Lowland"), ("p", "Polar")]
+    return [dict(rows=["%s (%s)" % (n, k) for k, n in groups], areas=[d[k]["area_share"] for k, _ in groups],
+                 values=[[d[k]["classes"][c]["enrichment"] for c in FOUR] for k, _ in groups])]
+
+
+def held_out_values():
+    """make_fig_checks.py, accuracy_200m.png: A the published map's area-weighted held-out confusion, each row a
+    hand-drawn class as shares of that class's area (producer's on the diagonal), user's accuracy under each column;
+    B held-out accuracy by majority window for the 200 m and 400 m maps, one class everywhere, the published map."""
+    h = _log("global60_classification_check_200m_mode11.json")["held_out"]
+    cm = h["confusion_area_weighted"]                    # rows: hand-drawn class; columns: map class
+    sums = [sum(r) for r in cm]
+    assert abs(sums[0] - h["one_class_everywhere"]) < 0.002          # as the script checks: rows are the labels
+    assert abs(cm[0][0] / sums[0] - h["producers"]["Crater"]) < 0.002
+    a = dict(rows=FOUR, values=[[v / sums[i] for v in r] for i, r in enumerate(cm)], row_notes=sums,
+             col_notes=[h["users"][c] for c in FOUR])
+    lines = []
+    for k, (cell, sizes) in enumerate(((200, (None, 3, 5, 7, 9, 11)), (400, (None, 3, 5, 7, 9)))):
+        lines.append((k, [(1 if n is None else n, 100 * _log("global60_classification_check_%dm%s.json" % (
+            cell, "" if n is None else "_mode%d" % n))["held_out"]["accuracy"]) for n in sizes]))
+    b = dict(lines=lines, refs=[100 * h["one_class_everywhere"]], mark=(11, 100 * h["accuracy"]),
+             xticks=[(1, "raw")] + [(n, "%d×%d" % (n, n)) for n in (3, 5, 7, 9, 11)])
+    return [a, b]
+
+
+CHARTS = {"svm_windows": svm_windows_values, "r2": r2_values, "extra_runs": extra_runs_values,
+          "thermal": thermal_values, "depressions": depressions_values, "sfd": sfd_values,
+          "baselines": baselines_values, "tes": tes_values, "t1": t1_values, "t5": t5_values,
+          "material": material_values, "t4": t4_values, "seven": seven_values, "four": four_values,
+          "seven_v2": seven_v2_values, "t6": t6_values, "t7": t7_values, "t13": t13_values, "t8": t8_values,
+          "held_out": held_out_values}
+_READ = {}
+
+
+def chart_values(c):
+    """The panels of chart c, each a dict (read once per build; `part` picks one panel)."""
+    if c["data"] not in _READ:
+        _READ[c["data"]] = [p if isinstance(p, dict) else dict(values=p) for p in CHARTS[c["data"]]()]
+    out = _READ[c["data"]]
+    return [out[c["part"]]] if "part" in c else out
+
+
+def marker(s, cx, cy, kind, colour, d=10 * PT):
+    """A chart's point: a disc or a square, filled, or open (ring, box) with the navy showing through."""
+    m = shape(s, MSO_SHAPE.RECTANGLE if kind in ("square", "box") else MSO_SHAPE.OVAL, int(cx - d / 2),
+              int(cy - d / 2), int(d), int(d), NAVY if kind in ("ring", "box") else colour)
+    if kind in ("ring", "box"):
+        m.line.fill.solid()
+        m.line.fill.fore_color.rgb = colour
+        m.line.width = Emu(int(2 * PT))
+    return m
+
+
+def chart_key(s, items, x, y, w, size=11):
+    """A key in rows from (x, y): items are (name, colour, kind) with kind a marker, "band" (the shaded reference
+    span), "swatch" (a square of the colour) or, with a fourth element, a short line through the marker. Returns the
+    number of rows used."""
+    kx, rows = x, 1
+    for item in items:
+        name, colour, kind = item[:3]
+        tw = text_width(name, size) + 6 * PT
+        sw = 24 * PT if len(item) > 3 else 12 * PT
+        if kx > x and kx + sw + tw > x + w:
+            kx, rows, y = x, rows + 1, y + 17 * PT
+        if kind in ("band", "swatch"):
+            shape(s, MSO_SHAPE.RECTANGLE, kx, y + 2 * PT, 12 * PT, 12 * PT,
+                  mix(TINT, PALE, 0.22) if kind == "band" else SERIES[colour])
+        else:
+            if len(item) > 3:
+                rule(s, kx, y + 8 * PT, kx + sw, y + 8 * PT, SERIES[colour], 2, dash=item[3] == "dash")
+            marker(s, kx + sw / 2, y + 8 * PT, kind, SERIES[colour], 8 * PT if len(item) > 3 else 10 * PT)
+        line(s, kx + sw + 4 * PT, y + 1 * PT, tw, 15 * PT, name, size, color=INK)
+        kx += sw + 4 * PT + tw + 16 * PT
+    return rows
+
+
+def dot_chart(s, c, x, y, w, h):
+    """Rows of points (or bars) on a shared scale, one panel per measure, in the deck's type: c is a FIGURES entry's
+    `chart`, rows and panels named in final.py, values from its reader. A row's points sit on one line with a rule
+    between them (same_line), their labels outside the pair, or one above the other, each label to its right, or
+    (label_col) in a column at the panel's right; bands shade a reference span behind a row, notes stand in the
+    column. A point may carry its own label and colour (5th and 6th elements); bars run from `base`; `log` sets a
+    log scale (its `ticks` given); `ref_line` (value, name) marks chance."""
+    data = chart_values(c)
+    panels, rows = c.get("panels") or [None], c["rows"]
+    assert len(data) == len(panels) and all(len(p["values"]) == len(rows) for p in data), c["data"]
+    for p in data:                           # names the record gives must be final.py's, in its order
+        for got, want in ((p.get("rows"), rows), (p.get("series_names"), [n for n, _, _ in c["series"]])):
+            assert got is None or list(got) == list(want), (c["data"], got, want)
+    lo, hi, step, axis = c["axis"]
+    f = math.log10 if c.get("log") else (lambda v: v)
+    lab_w, gap, vs = c.get("label_w", 170) * PT, 30 * PT, 11.5
+    col = c.get("label_col", 0) * PT         # a column right of the plot for labels or notes
+    pw = (w - lab_w - gap * (len(panels) - 1)) // len(panels)
+    keys = (c["series"] + [(name, colour, "swatch") for name, colour in c.get("colour_key", [])]
+            + ([(c["band_key"], None, "band")] if c.get("band_key") else []))
+    kx = x if c.get("key_left") else x + lab_w   # key_left: a long key starts over the row names
+    chart_key(s, keys, kx, y, x + w - kx)
+    top = y + (c.get("key_rows", 1) * 17 + 9) * PT
+    if panels[0]:
+        for i, title in enumerate(panels):
+            if len(panels) == 1:              # one panel: its title from the row names to the plot's end
+                head(s, x, top, w - (c.get("label_col", 0) + 10) * PT, title)
+            else:
+                head(s, x + lab_w + i * (pw + gap), top, pw, title)
+        top += 22 * PT
+    if c.get("ref_line"):
+        top += 14 * PT                       # room for the reference's name above the plot
+    bottom = y + h - (34 + (18 if c.get("note") else 0)) * PT
+    rh = (bottom - top) / float(len(rows))
+    pad_l = 34 * PT if c.get("same_line") else 6 * PT     # room for the value labels inside each panel
+    pad_r = col + 10 * PT if col else 34 * PT
+    ticks = c.get("ticks")
+    if not ticks:
+        ticks, t = [], lo
+        while t <= hi + 1e-9:
+            ticks.append(round(t, 9))
+            t += step
+    for i, p in enumerate(data):
+        x0 = x + lab_w + i * (pw + gap) + pad_l
+        x1 = x + lab_w + i * (pw + gap) + pw - pad_r
+
+        def at(v):
+            return x0 + (f(v) - f(lo)) / float(f(hi) - f(lo)) * (x1 - x0)
+        for t in ticks:
+            rule(s, at(t), top, at(t), bottom, HAIR, 0.75)
+            ls = c.get("label_step")
+            if c.get("ticks") or not ls or abs(t / ls - round(t / ls)) < 1e-6:   # a narrow panel names every other
+                tf = line(s, int(at(t) - 20 * PT), int(bottom + 4 * PT), 40 * PT, 14 * PT,
+                          tick_label(t) if c.get("signed") else "%g" % t, 10.5, color=MUTED)
+                tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        if c.get("zero"):                    # the no-difference line
+            rule(s, at(0), top, at(0), bottom, INK, 1.25)
+        if c.get("ref_line"):                # chance, named above the plot
+            v, name = c["ref_line"]
+            rule(s, at(v), top, at(v), bottom, INK, 1.25, dash=True)
+            tf = line(s, int(at(v) - 50 * PT), int(top - 15 * PT), 100 * PT, 14 * PT, name, 10.5, color=MUTED)
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        tf = line(s, int(x0 - 30 * PT), int(bottom + 19 * PT), int(x1 - x0 + 60 * PT), 14 * PT, axis, 10.5,
+                  color=MUTED)
+        tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        if c.get("col_head"):
+            line(s, int(x1 + 10 * PT), int(top - 16 * PT), col, 14 * PT, c["col_head"], 10.5, color=MUTED)
+        for r, row in enumerate(p["values"]):
+            cy = top + (r + 0.5) * rh
+            band = (p.get("bands") or [None] * len(rows))[r]
+            if band:
+                shape(s, MSO_SHAPE.RECTANGLE, int(at(band[0])), int(cy - 0.4 * rh), int(at(band[1]) - at(band[0])),
+                      int(0.8 * rh), mix(TINT, PALE, 0.22))
+                rule(s, at(band[2]), cy - 0.4 * rh, at(band[2]), cy + 0.4 * rh, MUTED, 1, dash=True)
+            if p.get("notes"):
+                middle(s, int(x1 + 10 * PT), int(cy - 10 * PT), col, 20 * PT, p["notes"][r], 13, color=WHITE,
+                       bold=True)
+            if c.get("same_line"):
+                ends = [e for q in row for e in q[1:4] if e is not None]
+                rule(s, at(min(ends)), cy, at(max(ends)), cy, HAIR, 1.5)
+            sp = min(15 * PT, rh / (len(row) + 0.5))
+            for j, pt in enumerate(row):
+                k, v, a, b = pt[:4]
+                dy = 0 if c.get("same_line") else (j - (len(row) - 1) / 2.0) * sp
+                colour = SERIES[pt[5] if len(pt) > 5 and pt[5] else c["series"][k][1]]
+                if c.get("bars"):            # a bar from the base, as thick as the row allows
+                    base = c.get("base", lo)
+                    bt = min(14 * PT, 0.8 * sp)
+                    shape(s, MSO_SHAPE.RECTANGLE, int(at(min(base, v))), int(cy + dy - bt / 2),
+                          max(int(abs(at(v) - at(base))), int(2 * PT)), int(bt), colour)
+                else:
+                    if a is not None:
+                        rule(s, at(a), cy + dy, at(b), cy + dy, mix(colour, NAVY, 0.3), 3)
+                    marker(s, at(v), cy + dy, c["series"][k][2], colour)
+                if c.get("value_labels") is False:
+                    continue
+                text = pt[4] if len(pt) > 4 and pt[4] else c.get("fmt", "%.1f") % v
+                if col:                      # in the column, clear of every interval
+                    middle(s, int(x1 + 10 * PT), int(cy + dy - 8 * PT), col, 16 * PT, text, vs, color=WHITE)
+                    continue
+                if c.get("same_line"):       # the lower value's label left of the pair, the higher's right of it
+                    left = v == min(q[1] for q in row)
+                    edge = min(ends) if left else max(ends)
+                else:
+                    left, edge = False, max(v, b if b is not None else v, c.get("base", v) if c.get("bars") else v)
+                lx = at(edge) - 40 * PT - 8 * PT if left else at(edge) + 8 * PT
+                tf = middle(s, int(lx), int(cy + dy - 8 * PT), 40 * PT, 16 * PT, text, vs, color=WHITE)
+                tf.paragraphs[0].alignment = PP_ALIGN.RIGHT if left else PP_ALIGN.LEFT
+    for r, label in enumerate(rows):         # row names, right-aligned against the first panel
+        tf = middle(s, x, int(top + r * rh), lab_w - 14 * PT, int(rh), label, c.get("label_size", 12.5), color=INK)
+        tf.paragraphs[0].alignment = PP_ALIGN.RIGHT
+    if c.get("note"):
+        line(s, x, int(bottom + 38 * PT), w, 14 * PT, c["note"], 10.5, color=MUTED)
+
+
+def polyline(s, pts, colour, width=2.0, dash=False):
+    """A line through pts (EMU), as one freeform shape."""
+    fb = s.shapes.build_freeform(int(pts[0][0]), int(pts[0][1]), scale=1.0)
+    fb.add_line_segments([(int(a), int(b)) for a, b in pts[1:]], close=False)
+    sh = fb.convert_to_shape()
+    sh.fill.background()
+    sh.line.color.rgb = colour
+    sh.line.width = Emu(int(width * PT))
+    if dash:
+        sh.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+    sh.shadow.inherit = False
+    return sh
+
+
+def line_chart(s, c, x, y, w, h):
+    """Lines on one or more panels in a grid (cols across), log or linear axes, the key above, optional point labels
+    (point_labels: the series labelled at every point) and dashed reference lines named in a column at the right
+    (refs: their names, the reader their values)."""
+    data = chart_values(c)
+    panels = c.get("panels") or [None] * len(data)
+    assert len(panels) == len(data), c["data"]
+    cols = c.get("cols", len(panels))
+    nrows = -(-len(panels) // cols)
+    chart_key(s, [tuple(sr) + (sr[3] if len(sr) > 3 else "solid",) for sr in c["series"]], x + c.get("tick_w", 30) * PT,
+              y, w - c.get("tick_w", 30) * PT)
+    if c.get("ylabel_key"):                  # the y name at the key row's right end, clear of the panel titles
+        tf = line(s, x, y + 1 * PT, w, 15 * PT, c["ylabel"], 10.5, color=MUTED)
+        tf.paragraphs[0].alignment = PP_ALIGN.RIGHT
+    if c.get("note"):                        # a line under the panels
+        line(s, x, int(y + h - 14 * PT), w, 14 * PT, c["note"], 10.5, color=MUTED)
+        h -= 18 * PT
+    key_h = (c.get("key_rows", 1) * 17 + 7) * PT
+    y, h = y + key_h, h - key_h
+    gap, tick_w, ref_w = 18 * PT, c.get("tick_w", 30) * PT, c.get("ref_w", 0) * PT
+    pw = (w - gap * (cols - 1)) / float(cols)
+    ph = (h - 10 * PT * (nrows - 1)) / float(nrows)
+    xlog, ylog = c.get("xlog"), c.get("ylog")
+    f = (lambda v: math.log10(v)) if ylog else (lambda v: v)
+    g = (lambda v: math.log10(v)) if xlog else (lambda v: v)
+    for i, (title, p) in enumerate(zip(panels, data)):
+        px, py = x + (i % cols) * (pw + gap), y + (i // cols) * (ph + 10 * PT)
+        top = py + (20 * PT if title else 6 * PT)
+        if title:
+            head(s, px + tick_w, py, pw - tick_w, title)
+        bottom = py + ph - (30 if c.get("xlabel") else 16) * PT
+        x0, x1 = px + tick_w, px + pw - ref_w - 6 * PT
+        xs = [a for _, pts in p["lines"] for a, _ in pts]
+        xlo, xhi = c.get("xlim") or (min(xs) - 0.4, max(xs) + 0.4)
+        ylo, yhi = c["ylims"][i] if "ylims" in c else c["ylim"]   # ylims: one scale per panel
+
+        def X(v):
+            return x0 + (g(v) - g(xlo)) / (g(xhi) - g(xlo)) * (x1 - x0)
+
+        def Y(v):
+            return bottom - (f(v) - f(ylo)) / (f(yhi) - f(ylo)) * (bottom - top)
+        for t in (c["yticks_by"][i] if "yticks_by" in c else c["yticks"]):
+            rule(s, x0, Y(t), x1, Y(t), HAIR, 0.75)
+            if i % cols == 0 or not c.get("sharey"):
+                label = ("10" + str(int(round(math.log10(t)))).translate(SUP)) if ylog else "%g" % t
+                tf = middle(s, int(px - 4 * PT), int(Y(t) - 8 * PT), int(tick_w - 2 * PT), 16 * PT, label, 10.5,
+                            color=MUTED)
+                tf.paragraphs[0].alignment = PP_ALIGN.RIGHT
+        for t, label in (p.get("xticks") or [(t, "%g" % t) for t in c["xticks"]]):
+            if xlog:
+                rule(s, X(t), top, X(t), bottom, HAIR, 0.75)
+            tf = line(s, int(X(t) - 30 * PT), int(bottom + 3 * PT), 60 * PT, 14 * PT, label, 10.5, color=MUTED)
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        if c.get("xlabel"):
+            tf = line(s, int(x0), int(bottom + 16 * PT), int(x1 - x0), 14 * PT, c["xlabel"], 10.5, color=MUTED)
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        if c.get("ylabel") and not c.get("ylabel_key") and (i % cols == 0 or not c.get("sharey")):
+            line(s, int(px), int(top - 16 * PT), int(tick_w + 120 * PT), 14 * PT, c["ylabel"], 10.5, color=MUTED)
+        if p.get("refs"):                    # dashed references, their names pushed apart in the right column
+            ys = [Y(v) for v in p["refs"]]
+            order = sorted(range(len(ys)), key=lambda k: ys[k])
+            ly = list(ys)
+            for a, b in zip(order, order[1:]):
+                ly[b] = max(ly[b], ly[a] + 14 * PT)
+            for v, yy, lyy, name in zip(p["refs"], ys, ly, c["refs"]):
+                rule(s, x0, yy, x1, yy, MUTED if not c.get("ref_plain") else INK, 1, dash=not c.get("ref_plain"))
+                if c.get("ref_plain"):       # the name on the line, at its left end (ref_value: its value too)
+                    line(s, int(x0 + 4 * PT), int(yy - 16 * PT), int(x1 - x0), 14 * PT,
+                         "%s: %.1f%%" % (name, v) if c.get("ref_value") else name, 10.5, color=MUTED)
+                else:
+                    middle(s, int(x1 + 8 * PT), int(lyy - 8 * PT), int(ref_w - 8 * PT), 16 * PT,
+                           "%s  %.1f%%" % (name, v), 10.5, color=INK)
+        for k, pts in sorted(p["lines"], key=lambda q: c.get("draw_order", list(range(9))).index(q[0])):
+            name, colour, kind = c["series"][k][:3]
+            dash = len(c["series"][k]) > 3 and c["series"][k][3] == "dash"
+            xy = [(X(a), Y(b)) for a, b in pts]
+            if i in c.get("step_panels", ()):   # a count: level, stepping half way between points
+                path = [xy[0]]
+                for (ax_, ay), (bx, by) in zip(xy, xy[1:]):
+                    path += [((ax_ + bx) / 2, ay), ((ax_ + bx) / 2, by)]
+                polyline(s, path + [xy[-1]], SERIES[colour], 2.25)
+            else:
+                polyline(s, xy, SERIES[colour], 1.5 if dash else 2.25, dash)
+            for (a, b), (cx, cy) in zip(pts, xy):
+                marker(s, cx, cy, kind, SERIES[colour], 6 * PT if dash else c.get("marker", 7.5) * PT)
+                if k in c.get("point_labels", ()):
+                    tf = line(s, int(cx - 20 * PT), int(cy - 19 * PT), 40 * PT, 14 * PT, (c["point_fmts"][i] if "point_fmts" in c else c.get("point_fmt", "%.1f")) % b, 10.5,
+                              color=WHITE)
+                    tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        if p.get("mark"):                    # one point ringed and named (mark_label, its value formatted in)
+            mx, my = p["mark"]
+            marker(s, X(mx), Y(my), "ring", INK, 17 * PT).fill.background()
+            dx, dy = c.get("mark_at", (-12, 10))
+            tf = line(s, int(X(mx) + dx * PT - 230 * PT), int(Y(my) + dy * PT), 230 * PT, 16 * PT,
+                      c["mark_label"] % my, 11, color=WHITE)
+            tf.paragraphs[0].alignment = PP_ALIGN.RIGHT
+
+
+# The enrichment scale of the heat tables (slides "Material information..." and "The landform classes against..."):
+# five bins of share-in-group over share-overall, as make_fig_t8.py's, on the deck's validated pair (KB §69.204):
+# blue for under-represented, orange for over, a grey-navy midpoint; equal steps on each arm.
+HEAT_MID = mix(NAVY, MUTED, 0.30)
+ENRICH = [(0, 0.5, BLUE), (0.5, 0.8, mix(HEAT_MID, BLUE, 0.5)), (0.8, 1.25, HEAT_MID),
+          (1.25, 2, mix(HEAT_MID, ORANGE, 0.5)), (2, float("inf"), ORANGE)]
+
+
+def _lum(c):
+    ch = [v / 255.0 for v in c]
+    ch = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in ch]
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+def contrast(a, b):
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def ink_on(fill):
+    """White or navy, whichever reads better on the fill."""
+    return WHITE if contrast(WHITE, fill) >= contrast(NAVY, fill) else NAVY
+
+
+def bin_label(lo, hi):
+    return ("under ×%g" % hi if lo == 0 else "over ×%g" % lo if hi == float("inf") else "×%g–%g" % (lo, hi))
+
+
+def heat_fill(scale, v):
+    if scale == "enrich":
+        return next(col for lo, hi, col in ENRICH if lo <= v < hi)
+    v = max(0.0, min(1.0, v))                # a share 0-1: one hue, navy-dark to sky (magnitude, dark ground)
+    return mix(TINT, BLUE, 2 * v) if v < 0.5 else mix(BLUE, SKY, 2 * v - 1)
+
+
+def heat_table(s, c, x, y, w, h):
+    """Cells coloured by value with the value in each, one panel per map side by side sharing the row names: rows
+    and panels named in final.py (rows checked against the record), values from the reader. scale "enrich" uses the
+    five bins above with their key; any other a 0-1 share on one hue. Optional per panel: an area column (areas),
+    a second line under each row name (row_notes, row_note its wording), a line under each column (col_notes,
+    col_note; col_flag: values under it in bold white), the diagonal bold (diag)."""
+    data = chart_values(c)
+    panels = c.get("panels") or [None] * len(data)
+    rows, cols = c["rows"], c["cols"]
+    for p in data:                           # the record's row names must be final.py's, in its order
+        assert list(p["rows"]) == list(rows), (c["data"], p["rows"], rows)
+        assert len(p["values"]) == len(rows) and all(len(r) == len(cols) for r in p["values"]), c["data"]
+        assert "cols" not in p or len(p["cols"]) == len(cols), c["data"]
+    lab_w, area_w, gap = c.get("label_w", 150) * PT, c.get("area_w", 0) * PT, c.get("gap", 26) * PT
+    pw = (w - lab_w - gap * (len(panels) - 1)) / float(len(panels))
+    cw = (pw - area_w) / float(len(cols))
+    top = y
+    if c.get("scale") == "enrich":           # the key: its name, then the five bins
+        tf = middle(s, x, top, lab_w + area_w - 10 * PT, 18 * PT, c["key_label"], 11, color=MUTED)
+        tf.paragraphs[0].alignment = PP_ALIGN.RIGHT
+        kx = x + lab_w + area_w
+        for lo, hi, col in ENRICH:
+            shape(s, MSO_SHAPE.RECTANGLE, kx, top + 3 * PT, 12 * PT, 12 * PT, col)
+            label = bin_label(lo, hi)
+            middle(s, kx + 16 * PT, top, text_width(label, 11) + 4 * PT, 18 * PT, label, 11, color=INK)
+            kx += 16 * PT + text_width(label, 11) + 18 * PT
+        top += 28 * PT
+    if panels[0]:
+        for i, title in enumerate(panels):
+            head(s, x + lab_w + i * (pw + gap), top, pw, title)
+        top += 22 * PT
+    hh = c.get("head_h", 32) * PT
+    for i in range(len(panels)):
+        px = x + lab_w + i * (pw + gap)
+        if area_w:
+            tf = textbox(s, px, top, area_w - 8 * PT, hh, anchor=MSO_ANCHOR.BOTTOM)
+            no_bullet(tf.paragraphs[0])
+            tf.paragraphs[0].alignment = PP_ALIGN.RIGHT
+            style(tf.paragraphs[0].add_run(), 10.5, color=MUTED).text = c.get("area_head", "area")
+        for j, name in enumerate(cols):
+            tf = textbox(s, px + area_w + j * cw, top, cw, hh, anchor=MSO_ANCHOR.BOTTOM)
+            no_bullet(tf.paragraphs[0])
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+            style(tf.paragraphs[0].add_run(), 11.5, bold=True, color=INK).text = name
+    top += hh + 4 * PT
+    bottom = y + h - (20 * PT if c.get("col_note") else 0)
+    rh = (bottom - top) / float(len(rows))
+    size = c.get("cell_size", 12)
+    for i, p in enumerate(data):
+        px = x + lab_w + i * (pw + gap)
+        for r, vals in enumerate(p["values"]):
+            cy = top + r * rh
+            if area_w:
+                a = p["areas"][r]
+                middle(s, int(px), int(cy), int(area_w - 8 * PT), int(rh), "%.1f%%" % (100 * a) if a >= 0.0005
+                       else "< 0.1%", 11, color=MUTED).paragraphs[0].alignment = PP_ALIGN.RIGHT
+            for j, v in enumerate(vals):
+                fill = heat_fill(c.get("scale"), v)
+                cell = shape(s, MSO_SHAPE.RECTANGLE, int(px + area_w + j * cw + 1 * PT), int(cy + 1 * PT),
+                             int(cw - 2 * PT), int(rh - 2 * PT), fill)   # a 2 pt ground gap between cells
+                say(cell, c["fmt"] % (100 * v if c.get("percent") else v), size, color=ink_on(fill),
+                    bold=bool(c.get("diag")) and r == j)
+        if c.get("col_note"):
+            for j, v in enumerate(p["col_notes"]):
+                flag = v < c.get("col_flag", -1)
+                tf = line(s, int(px + area_w + j * cw), int(bottom + 4 * PT), int(cw), 14 * PT,
+                          c["col_note"] % (100 * v), 10.5, color=WHITE if flag else MUTED, bold=flag)
+                tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+    notes = data[0].get("row_notes") if c.get("row_note") else None
+    for r, label in enumerate(rows):         # row names, right-aligned against the first panel
+        tf = textbox(s, x, int(top + r * rh), int(lab_w - 12 * PT), int(rh), anchor=MSO_ANCHOR.MIDDLE)
+        p0 = tf.paragraphs[0]
+        no_bullet(p0)
+        p0.alignment = PP_ALIGN.RIGHT
+        style(p0.add_run(), c.get("label_size", 12), color=INK).text = label
+        if notes:
+            p1 = tf.add_paragraph()
+            no_bullet(p1)
+            p1.alignment = PP_ALIGN.RIGHT
+            style(p1.add_run(), 10.5, color=MUTED).text = c["row_note"] % (100 * notes[r])
+    if c.get("corner"):                      # what the rows and the columns are, over the row names (a list: lines)
+        tf = textbox(s, x, int(top - hh - 4 * PT), int(lab_w - 12 * PT), hh, anchor=MSO_ANCHOR.BOTTOM)
+        for k, text in enumerate([c["corner"]] if isinstance(c["corner"], str) else c["corner"]):
+            p = tf.paragraphs[0] if k == 0 else tf.add_paragraph()
+            no_bullet(p)
+            p.alignment = PP_ALIGN.RIGHT
+            style(p.add_run(), 10.5, color=MUTED).text = text
+
+
+def chart_slide(s, f):
+    """A FIGURES entry with a `chart`: the chart drawn as shapes, its tiles beneath or, where the chart has a width or
+    tile_cols is set, beside it in tile_cols columns (1 by default). A list of charts places each in its `box` (x, y,
+    w, h in pt from the content's top left)."""
+    specs = f["chart"] if isinstance(f["chart"], list) else [f["chart"]]
+    beside = bool(f.get("tile_cols")) or any("w" in c and "box" not in c for c in specs)
+    right, foot = MARGIN, BODY_Y
+    for c in specs:
+        if "box" in c:
+            bx, by, bw, bh = (v * PT for v in c["box"])
+        elif beside:
+            bx, by, bw, bh = 0, 0, c["w"] * PT, BOTTOM - BODY_Y
+        else:
+            bx, by, bw, bh = 0, 0, CONTENT_W, c["h"] * PT
+        {"lines": line_chart, "heat": heat_table}.get(c.get("kind"), dot_chart)(s, c, MARGIN + bx, BODY_Y + by, bw, bh)
+        right, foot = max(right, MARGIN + bx + bw), max(foot, BODY_Y + by + bh)
+    if beside:
+        x, cols = right + 24 * PT, f.get("tile_cols", 1)
+        n = -(-len(f["tiles"]) // cols)
+        stat_tiles(s, f["tiles"], x, BODY_Y, RIGHT - x, cols, (BOTTOM - BODY_Y - (n - 1) * 12 * PT) // n)
+    else:
+        tile_row(s, f["tiles"], foot + 12 * PT)
+    return s
+
+
 def evidence_slide(prs, f):
     """Back at Athabasca Valles: the type-area figure left; right, each line of evidence as a row with its verdict
     chip and the numbers behind it as bars, the deciding one bright; the answer in a band beneath (KB §69.186)."""
@@ -918,7 +1929,7 @@ def evidence_slide(prs, f):
             tf.paragraphs[0].alignment = PP_ALIGN.CENTER
     band = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN, band_y, CONTENT_W, BOTTOM - band_y, mix(TINT, BLUE, 0.55),
                  round_=0.12)
-    say(band, f["answer"], 15, color=WHITE, align=PP_ALIGN.LEFT)
+    say(band, f["answer"], 15, color=WHITE, align=PP_ALIGN.CENTER)   # centred, as the author set it (KB §69.200)
     band.text_frame.margin_left = band.text_frame.margin_right = Emu(22 * PT)
     return s
 
@@ -968,7 +1979,7 @@ def conclusions_slide(prs, group):
         middle(s, MARGIN + 388 * PT, y, CONTENT_W - 404 * PT, rh, why, 15, color=INK)
     band = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, MARGIN, ay, CONTENT_W, BOTTOM - ay, mix(TINT, BLUE, 0.55),
                  round_=0.12)
-    say(band, F.ANSWER, 16, color=WHITE, align=PP_ALIGN.LEFT)
+    say(band, F.ANSWER, 16, color=WHITE, align=PP_ALIGN.CENTER)   # centred like the other answer bands (KB §69.200)
     band.text_frame.margin_left = band.text_frame.margin_right = Emu(22 * PT)
 
 
@@ -1166,6 +2177,7 @@ for f in F.FIGURES:
 # "The answer", whose divider opens FIGURES' last entry (one divider, not two, since KB §69.161)
 
 verdict_slide(prs, group)
+questions_slide(prs, group)    # the prospectus's questions (KB §69.205)
 limits_slide(prs, group)
 conclusions_slide(prs, group)
 
@@ -1183,16 +2195,17 @@ cw = int((CONTENT_W - (n - 1) * gap) / n)
 head(s, MARGIN, BODY_Y, CONTENT_W, "A limit, and the step that answers it")
 # the limits as outlined tiles, named as on the limits slide (KB §69.186; led by the limits' numbers, which the limits
 # slide repeated, until KB §69.197)
-ty, th = BODY_Y + 26 * PT, 64 * PT
-sy = ty + th + 34 * PT
+ty, th = BODY_Y + 26 * PT, 72 * PT
+sy = ty + th + 40 * PT
 for i, (limit, text) in enumerate(F.NEXT_STEPS):
     x = MARGIN + i * (cw + gap)
     outline(s, x, ty, cw, th, HAIR, 1.25)
-    middle(s, x + 14 * PT, ty, cw - 28 * PT, th, limit, 13.5, color=SKY, bold=True)
-    rule(s, x + cw // 2, ty + th + 6 * PT, x + cw // 2, sy - 6 * PT, SKY, 1.5, arrow=True)
-    card(s, x, sy, cw, 196 * PT)
+    middle(s, x + 14 * PT, ty, cw - 28 * PT, th, limit, 14, color=SKY, bold=True)
+    rule(s, x + cw // 2, ty + th + 8 * PT, x + cw // 2, sy - 8 * PT, SKY, 1.5, arrow=True)
+    card(s, x, sy, cw, BOTTOM - sy)     # the cards down to the content's foot (196 pt, the foot empty, until KB §69.202)
     dot(s, x + 14 * PT, sy + 14 * PT, 26 * PT, i + 1, size=12)
-    line(s, x + 14 * PT, sy + 50 * PT, cw - 28 * PT, 140 * PT, text, 15, color=INK)
+    step = line(s, x + 14 * PT, sy + 52 * PT, cw - 28 * PT, BOTTOM - sy - 64 * PT, text, 16, color=INK)
+    step.paragraphs[0].line_spacing = 1.2   # 16 pt, opened up, fills the card; 17 pt broke unevenly (KB §69.202)
 # the repository line that closed this slide is the "Get it" slide now (KB §69.185)
 
 
@@ -1329,6 +2342,43 @@ assert not silent, "slides without a speaker note: %s" % silent
 unused = sorted(set(F.NOTES) - SPOKEN)
 assert not unused, "speaker notes in final.NOTES that no slide uses: %s" % unused
 
+
+
+def tie_last_words(shapes):
+    """No one-word last line (KB §69.202): a paragraph of three words or more has its last two words joined by a
+    no-break space, so a wrap carries both down. Only where the pair takes under 0.55 of the box's width
+    (text_width runs short): at 0.75 a wide pair left the word before it alone on a middle line (slide 14), and a
+    narrow label could be forced past its box. Returns the count tied."""
+    n = 0
+    for sh in shapes:
+        if sh.shape_type == 6:                # a group: its shapes
+            n += tie_last_words(sh.shapes)
+            continue
+        if not sh.has_text_frame:
+            continue
+        tf = sh.text_frame
+        inner = sh.width - (tf.margin_left or 0) - (tf.margin_right or 0)
+        for p in tf.paragraphs:
+            for r in p.runs:                  # a name never split at its hyphen: "U-" / "Net's" (KB §69.202)
+                if "U-Net" in r.text:
+                    r.text = r.text.replace("U-Net", "U\u2011Net")
+            words = p.text.split(" ")
+            runs = [r for r in p.runs if r.text]
+            if len(words) < 3 or not runs or " " not in runs[-1].text.rstrip():
+                continue
+            r = runs[-1]
+            if r.font.size is None or text_width(" ".join(words[-2:]), r.font.size.pt, bold=bool(r.font.bold)) \
+                    > 0.55 * inner:
+                continue
+            body = r.text.rstrip()
+            k = body.rfind(" ")
+            r.text = body[:k] + "\u00a0" + body[k + 1:] + r.text[len(body):]
+            n += 1
+    return n
+
+
+tied = sum(tie_last_words(sl.shapes) for sl in prs.slides)
+
 cp = prs.core_properties                      # python-pptx's defaults name its own author (KB §69.9)
 cp.author = cp.last_modified_by = F.AUTHOR
 cp.title, cp.subject, cp.comments, cp.keywords = F.TITLE, "Final presentation", "", ""
@@ -1370,4 +2420,4 @@ def write_script(path):
 
 
 write_script(os.path.splitext(OUT)[0] + " - Speaker Notes.md")
-print("wrote", OUT, "-", len(prs.slides._sldIdLst), "slides")
+print("wrote", OUT, "-", len(prs.slides._sldIdLst), "slides;", tied, "paragraphs' last words tied")
