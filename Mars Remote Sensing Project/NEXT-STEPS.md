@@ -2,6 +2,9 @@
 
 > **Closed 2026-11-29** (KB §69.181): the project is finished and tagged `final-2026-11-29`; nothing is left on
 > this plan. The talk of 8 December is the author's.
+>
+> **Complete 2026-12-07** (KB §69.223): the deck's last passes (12-01 to 12-07) are in the release; the project is
+> marked complete and no further work is planned.
 
 > **For a reader:** this is the project's working plan, written to its own working sessions, not a deliverable.
 > The work is finished: the results are in the [final paper](Deliverables/Final/paper/mars_global_mosaic.pdf), the
