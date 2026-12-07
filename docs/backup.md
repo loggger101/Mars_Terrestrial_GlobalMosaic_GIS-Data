@@ -1,7 +1,7 @@
 # Backup, releases and restoring
 
 The project's working copy is an external drive. This repository is its off-drive backup. The tree
-holds everything small; four GitHub releases, the newest data release, the two derivatives releases and the final release, hold the rasters. This page lists what is in the
+holds everything small; four GitHub releases, the newest data release (since 6 December `data-2026-12-06`, which repeats `data-2026-11-12`), the two derivatives releases and the final release, hold the rasters. This page lists what is in the
 releases, how the backup is kept current, and how to rebuild the drive from it. Each raster is
 described in [rasters.md](rasters.md), each vector layer in [the layer catalogue](../exports/README.md).
 
@@ -38,14 +38,16 @@ described in [rasters.md](rasters.md), each vector layer in [the layer catalogue
 | `global60-sidecars.zip` | their statistics and lineage |
 | `SHA256SUMS-derivatives-2026-11-11.txt` | checksums of every piece and of every reassembled file |
 
-[`final-2026-11-29`](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases/tag/final-2026-11-29), about 127 MB, the project's closing release (KB §69.181): the final paper and presentation as committed, and the last rasters that were in no release. The maps, models and vectors are unchanged in `data-2026-11-12`, which a restore still takes.
+[`final-2026-11-29`](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases/tag/final-2026-11-29), about 120 MB, the project's closing release (KB §69.181): the final paper and presentation as committed, and the last rasters that were in no release. The maps, models and vectors are unchanged in `data-2026-11-12`.
 
 | Asset | What |
 |---|---|
 | `mars_global_mosaic.pdf` | the final paper, 51 pages (the tree holds the same file in `Deliverables/Final/paper/`) |
-| `Mars_Global_Mosaic_Final_Presentation.pptx`, `.pdf` | the final presentation, 67 slides, and its PDF (the same files as in `Deliverables/Final/`; replaced on 2 December by the redesigned deck, KB §69.199, and on 5 December by the deck of the passes of 4 and 5 December, KB §69.220; no result changed) |
+| `Mars_Global_Mosaic_Final_Presentation.pptx`, `.pdf` | the final presentation, 67 slides, and its PDF (the same files as in `Deliverables/Final/`; replaced on 2 December by the redesigned deck, KB §69.199, on 5 December by the deck of the passes of 4 and 5 December, KB §69.220, and last on 7 December by the deck of KB §69.222; no result changed) |
 | `thermal-change-rasters.zip` | the five rasters behind layouts 21 and 22, made 17 November (KB §69.148, §69.149): `global60_thermal_change_0p5deg.tif`, `global60_thermal_change_window.tif` and `global60_bandset_change_<set>_0p5deg.tif` for `nothermal`, `novisible` and `terrain`, each with its `.aux.xml`; bare file names, unzipped into `Mars Project/Global60/` |
 | `SHA256SUMS.txt` | checksums |
+
+[`data-2026-12-06`](https://github.com/loggger101/Mars_Terrestrial_GlobalMosaic_GIS-Data/releases/tag/data-2026-12-06), about 14.6 GB in 18 assets, made on 6 December for The Mars Papers ([loggger101/The-Mars-Papers](https://github.com/loggger101/The-Mars-Papers)) and one Zenodo record: every file those papers cite, in one place. It holds every asset of `data-2026-11-12` unchanged, the thermal-change rasters and the paper from `final-2026-11-29`, and `Mars_Terrestrial_GlobalMosaic_GIS-Data-48cf014.zip`, the repository at `48cf014` (`git archive`), with one `SHA256SUMS.txt`; no file was rebuilt. Being the newest data release, it is the one a restore now takes; it places the same files under the same names as `data-2026-11-12`, and skips the paper and the repository zip. The derivatives and the presentation are not in it.
 
 `restore.py` ([Restoring](#restoring)) rejoins and checks them, taking each raster from the newest derivatives release that holds it. [`tools/check_remote.py`](../tools/check_remote.py), run by hand, checks every release's assets against their checksum files without downloading them. By hand: `cat global60_dem.tif.part* > global60_dem.tif` (or `copy /b a.part001+a.part002 a` in `cmd`), then check it against the sums.
 
