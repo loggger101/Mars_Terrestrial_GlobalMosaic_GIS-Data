@@ -1656,7 +1656,7 @@ def dot_chart(s, c, x, y, w, h):
             ls = c.get("label_step")
             if c.get("ticks") or not ls or abs(t / ls - round(t / ls)) < 1e-6:   # a narrow panel names every other
                 tf = line(s, int(at(t) - 20 * PT), int(bottom + 4 * PT), 40 * PT, 14 * PT,
-                          tick_label(t) if c.get("signed") else "%g" % t, 10.5, color=MUTED)
+                          tick_label(t) if c.get("signed") else ("%g" % t).replace("-", MINUS), 10.5, color=MUTED)
                 tf.paragraphs[0].alignment = PP_ALIGN.CENTER
         if c.get("zero"):                    # the no-difference line
             rule(s, at(0), top, at(0), bottom, INK, 1.25)
@@ -1776,11 +1776,11 @@ def line_chart(s, c, x, y, w, h):
         for t in (c["yticks_by"][i] if "yticks_by" in c else c["yticks"]):
             rule(s, x0, Y(t), x1, Y(t), HAIR, 0.75)
             if i % cols == 0 or not c.get("sharey"):
-                label = ("10" + str(int(round(math.log10(t)))).translate(SUP)) if ylog else "%g" % t
+                label = ("10" + str(int(round(math.log10(t)))).translate(SUP)) if ylog else ("%g" % t).replace("-", MINUS)
                 tf = middle(s, int(px - 4 * PT), int(Y(t) - 8 * PT), int(tick_w - 2 * PT), 16 * PT, label, 10.5,
                             color=MUTED)
                 tf.paragraphs[0].alignment = PP_ALIGN.RIGHT
-        for t, label in (p.get("xticks") or [(t, "%g" % t) for t in c["xticks"]]):
+        for t, label in (p.get("xticks") or [(t, ("%g" % t).replace("-", MINUS)) for t in c["xticks"]]):
             if xlog:
                 rule(s, X(t), top, X(t), bottom, HAIR, 0.75)
             tf = line(s, int(X(t) - 30 * PT), int(bottom + 3 * PT), 60 * PT, 14 * PT, label, 10.5, color=MUTED)
