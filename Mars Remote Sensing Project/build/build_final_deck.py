@@ -932,9 +932,10 @@ def dimensions_slide(prs, group):
         for j in range(i):
             v = c["r"][i][j]
             k = abs(v) ** 1.2
-            sh = shape(s, MSO_SHAPE.RECTANGLE, x0 + j * (cell + g), y, cell, cell, mix(TINT, BLUE, k))
+            fill = mix(TINT, BLUE, k)
+            sh = shape(s, MSO_SHAPE.RECTANGLE, x0 + j * (cell + g), y, cell, cell, fill)
             say(sh, ("%+.3f" % v).replace("-", MINUS), 13, bold=abs(v) < 0.2,
-                color=WHITE if k > 0.55 else (SKY if abs(v) < 0.2 else INK))
+                color=ink_on(fill) if k > 0.55 else (SKY if abs(v) < 0.2 else INK))
     note(s, "Brighter cells: the two bands repeat each other.", y0 + 4 * (cell + g) + 4 * PT, size=11, w=360 * PT)
     head(s, 470 * PT, BODY_Y, 400 * PT, D["graph_head"])
     pos = [(580, 215, 128), (830, 215, 100), (700, 385, 100)]   # centre x, y and diameter (pt): colour, day, night
@@ -1851,9 +1852,17 @@ def contrast(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
+CELL_INK = RGBColor(0x01, 0x06, 0x0E)   # near-black navy: reaches 4.5:1 on any fill where white falls short
+
+
 def ink_on(fill):
-    """White or navy, whichever reads better on the fill."""
-    return WHITE if contrast(WHITE, fill) >= contrast(NAVY, fill) else NAVY
+    """White or navy, whichever reads better on the fill. On the mid blues neither reaches WCAG's 4.5:1 for small
+    text, so those cells take CELL_INK, which does (KB §69.222)."""
+    best = WHITE if contrast(WHITE, fill) >= contrast(NAVY, fill) else NAVY
+    if contrast(best, fill) >= 4.5:
+        return best
+    assert contrast(CELL_INK, fill) >= 4.5, fill
+    return CELL_INK
 
 
 def bin_label(lo, hi):
@@ -2605,6 +2614,35 @@ def sections(prs):
 
 
 SECTIONS = sections(prs)
+
+
+def slide_titles(prs):
+    """Each slide's title box marked as its title placeholder (KB §69.222), so PowerPoint's slide list and "go to
+    slide", the PDF's bookmarks and a screen reader name the slide rather than "Slide 14". The box is new()'s at
+    TITLE_Y (or, on the title, divider and closing slides, which have none, the largest type on the slide). Its
+    text, place and look are unchanged: every property the master's title style would give is set on the box."""
+    from mars_theme import TITLE_Y
+    P = "http://schemas.openxmlformats.org/presentationml/2006/main"
+    out = []
+    for n, sl in enumerate(prs.slides, 1):
+        texts = [sh for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip() and sh.shape_type != 13]
+        heads = [sh for sh in texts if sh.top == TITLE_Y and sh.left == MARGIN]
+        if not heads:
+            size = lambda sh: max((r.font.size or 0) for p in sh.text_frame.paragraphs for r in p.runs)
+            top = max(size(sh) for sh in texts)
+            heads = [sh for sh in texts if size(sh) == top]
+        assert len(heads) == 1, (n, [sh.text_frame.text for sh in heads])
+        sp = heads[0]._element
+        assert sp.tag == "{%s}sp" % P and not sp.xpath("./p:nvSpPr/p:nvPr/p:ph"), n
+        sp.nvSpPr.cNvPr.set("name", "Title %d" % sp.nvSpPr.cNvPr.id)
+        sp.nvSpPr.cNvSpPr.attrib.pop("txBox", None)
+        sp.nvSpPr.nvPr.insert(0, etree.SubElement(sp.nvSpPr.nvPr, "{%s}ph" % P, type="title"))
+        out.append((n, heads[0].text_frame.text))
+    return out
+
+
+TITLES = slide_titles(prs)
+assert len(TITLES) == len(prs.slides)
 assert sum(k for _, k in SECTIONS) == len(prs.slides), SECTIONS
 tied = sum(tie_last_words(sl.shapes) for sl in prs.slides)
 
